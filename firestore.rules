@@ -1,0 +1,32 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // البلاغات: الكل يقرأ، والكل يضيف بلاغاً بشروط، ولا أحد يحذف
+    match /reports/{id} {
+      allow read: if true;
+
+      allow create: if request.resource.data.keys().hasOnly(['city','place','level','note','map','t','cleared'])
+        && request.resource.data.city is string && request.resource.data.city.size() <= 40
+        && request.resource.data.place is string && request.resource.data.place.size() > 0 && request.resource.data.place.size() <= 120
+        && request.resource.data.note is string && request.resource.data.note.size() <= 300
+        && request.resource.data.map is string && request.resource.data.map.size() <= 400
+        && request.resource.data.level in ['trapped','closed','deep','caution']
+        && request.resource.data.cleared == false
+        && request.resource.data.t == request.time;
+
+      // يُسمح فقط بتغيير حالة "تم فتح الطريق"
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cleared','ct'])
+        && request.resource.data.cleared is bool
+        && request.resource.data.ct == request.time;
+
+      allow delete: if false;
+    }
+
+    // أرقام الشركات: الكل يقرأ، والإضافة من لوحة Firebase فقط
+    match /companies/{id} {
+      allow read: if true;
+      allow write: if false;
+    }
+  }
+}
