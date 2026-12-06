@@ -135,6 +135,11 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:.8}
 .arow{display:flex;gap:var(--s2);flex:1 1 280px;max-width:440px}
 .arow select{background:#fff;color:#0f2532;border:0;flex:1 1 auto}
 .arow .btn{white-space:nowrap}
+
+.cf{color:var(--ink);font-weight:700}
+.wait{font-size:13px;color:var(--mute)}
+.bb{display:flex;flex-wrap:wrap;gap:var(--s2);margin-inline-start:auto}
+.acts .btn{margin-inline-start:0}
 </style>
 </head>
 <body>
@@ -234,7 +239,7 @@ const firebaseConfig = {
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getMessaging, getToken, isSupported } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js";
-import { getFirestore, collection, addDoc, doc, updateDoc, onSnapshot, query, orderBy, limit, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, addDoc, doc, updateDoc, onSnapshot, query, orderBy, limit, serverTimestamp, increment } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const CITIES=["مصراتة","طرابلس","بنغازي","الخمس","زليتن","سرت","الزاوية","صبراتة","ترهونة","بني وليد","غريان","درنة","البيضاء","طبرق","المرج","أجدابيا","سبها","زوارة","مدينة أخرى"];
 const LV={trapped:{t:"أشخاص أو سيارات عالقة",c:"#d93b3b"},closed:{t:"الطريق مغلق",c:"#ff7a1a"},deep:{t:"مياه عميقة، خطر",c:"#c9a400"},caution:{t:"يمكن المرور بحذر",c:"#2f8fc9"}};
@@ -253,18 +258,32 @@ try{const c=localStorage.getItem("fl_city");if(c){$("city").value=c;$("fcity").v
 const ms=t=>t&&t.toMillis?t.toMillis():(typeof t=="number"?t:Date.now());
 function ago(t){const m=Math.round((Date.now()-ms(t))/60000);if(m<1)return"الآن";if(m<60)return`منذ ${m} دقيقة`;const h=Math.round(m/60);if(h<24)return`منذ ${h} ساعة`;return`منذ ${Math.round(h/24)} يوم`}
 
+const DAY=24*60*60*1000;
+const mine=k=>{try{return JSON.parse(localStorage.getItem("fl_votes")||"{}")[k]}catch(e){return false}};
+const markMine=k=>{try{const o=JSON.parse(localStorage.getItem("fl_votes")||"{}");o[k]=1;localStorage.setItem("fl_votes",JSON.stringify(o))}catch(e){}};
 function render(){
-  const fc=$("fcity").value,hide=$("hideDone").checked;
-  const act=reports.filter(r=>!r.cleared);
-  $("stats").innerHTML=[["بلاغ نشط",act.length],["طريق مغلق",act.filter(r=>r.level=="closed").length],["حالات عالقة",act.filter(r=>r.level=="trapped").length],["طريق فُتح",reports.length-act.length]].map(([l,n])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join("");
-  const rows=reports.filter(r=>(!fc||r.city==fc)&&(!hide||!r.cleared));
-  if(!rows.length){$("list").innerHTML=`<div class="empty">لا توجد بلاغات ${fc?"في "+esc(fc):""} حالياً.<br>إذا رأيت طريقاً مغموراً، كن أول من يبلّغ.</div>`;return}
+  const fc=$("fcity").value,hide=$("hideDone").checked,now=Date.now();
+  const fresh=reports.filter(r=>now-ms(r.t)<DAY);
+  const act=fresh.filter(r=>!r.cleared);
+  $("stats").innerHTML=[["بلاغ نشط",act.length],["طريق مغلق",act.filter(r=>r.level=="closed").length],["حالات عالقة",act.filter(r=>r.level=="trapped").length],["طريق فُتح",fresh.length-act.length]].map(([l,n])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join("");
+  const rows=fresh.filter(r=>(!fc||r.city==fc)&&(!hide||!r.cleared));
+  if(!rows.length){$("list").innerHTML=`<div class="empty">لا توجد بلاغات ${fc?"في "+esc(fc):""} خلال آخر 24 ساعة.<br>إذا رأيت طريقاً مغموراً، كن أول من يبلّغ.</div>`;return}
   $("list").innerHTML=rows.map(r=>{const v=LV[r.level]||LV.caution;const map=typeof r.map=="string"&&r.map.startsWith("https://")?`<a href="${esc(r.map)}" target="_blank" rel="noopener">افتح الموقع على الخريطة</a>`:"";
+    const id=esc(r.id),cf=Number(r.confirms)||0,op=Number(r.opens)||0;
+    const cfTxt=cf?`<span class="cf">أكّده ${cf===1?"شخص واحد":cf===2?"شخصان":cf+" أشخاص"}</span>`:"";
+    let btns;
+    if(r.cleared){btns=`<button class="btn ghost" data-act="reopen" data-id="${id}">ما زال مغموراً</button>`}
+    else{
+      const c1=mine("c"+r.id)?`<button class="btn ghost" disabled>أكّدتَه ✓</button>`:`<button class="btn ghost" data-act="confirm" data-id="${id}" data-n="${cf}">ما زال مغلقاً، أؤكّد</button>`;
+      const c2=mine("o"+r.id)?`<button class="btn ghost" disabled>بلّغتَ بفتحه ✓</button>`:`<button class="btn ghost" data-act="open" data-id="${id}" data-n="${op}">الطريق فُتح</button>`;
+      btns=c1+c2;
+    }
+    const opTxt=!r.cleared&&op===1?`<p class="wait">شخص واحد قال إن الطريق فُتح، ننتظر تأكيد شخص ثانٍ.</p>`:"";
     return `<article class="rep ${r.cleared?"done":""}" style="--c:${r.cleared?"#2e9e6a":v.c}">
       <h3>${esc(r.place)}</h3>
-      <div class="meta"><span class="tag">${r.cleared?"فُتح الطريق":v.t}</span><span>${esc(r.city)}</span><span>${ago(r.t)}</span></div>
-      ${r.note?`<p>${esc(r.note)}</p>`:""}
-      <div class="acts">${map}<button class="btn ghost" data-id="${esc(r.id)}" data-c="${r.cleared?0:1}">${r.cleared?"ما زال مغموراً":"تم فتح الطريق"}</button></div>
+      <div class="meta"><span class="tag">${r.cleared?"فُتح الطريق":v.t}</span><span>${esc(r.city)}</span><span>${ago(r.t)}</span>${cfTxt}</div>
+      ${r.note?`<p>${esc(r.note)}</p>`:""}${opTxt}
+      <div class="acts">${map}<span class="bb">${btns}</span></div>
     </article>`}).join("");
 }
 function renderCos(){
@@ -318,8 +337,20 @@ $("f").addEventListener("submit",async e=>{
 });
 
 document.addEventListener("click",async e=>{
-  const b=e.target.closest("button[data-id]");
-  if(b){b.disabled=true;try{const c=b.dataset.c=="1";await updateDoc(doc(db,"reports",b.dataset.id),{cleared:c,ct:serverTimestamp()});if(c)post("notify",{id:b.dataset.id,kind:"cleared"}).catch(()=>{})}catch(err){b.disabled=false;$("state").textContent="تعذّر تحديث البلاغ."}return}
+  const b=e.target.closest("button[data-act]");
+  if(b){
+    const id=b.dataset.id,act=b.dataset.act,n=Number(b.dataset.n)||0,ref=doc(db,"reports",id);b.disabled=true;
+    try{
+      if(act=="confirm"){await updateDoc(ref,{confirms:increment(1)});markMine("c"+id)}
+      else if(act=="open"){
+        if(n+1>=2){await updateDoc(ref,{opens:increment(1),cleared:true,ct:serverTimestamp()});post("notify",{id,kind:"cleared"}).catch(()=>{})}
+        else await updateDoc(ref,{opens:increment(1)});
+        markMine("o"+id);
+      }
+      else if(act=="reopen"){await updateDoc(ref,{cleared:false,opens:0,ct:serverTimestamp()})}
+      render();
+    }catch(err){b.disabled=false;$("state").textContent="تعذّر تحديث البلاغ، حاول مرة أخرى."}
+    return}
   const cp=e.target.closest("[data-copy]");
   if(cp){try{await navigator.clipboard.writeText(cp.dataset.copy);cp.textContent="تم النسخ"}catch(err){cp.textContent="انسخه يدوياً"}}
 });
