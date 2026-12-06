@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مواسم | مساعدة مدنية</title>
+<meta name="description" content="مواسم: تطبيق مساعدة مدنية. بلّغ عن الطرق المغمورة بمياه الأمطار في ليبيا وشاهد بلاغات الآخرين وأرقام شركات شفط المياه.">
+<link rel="icon" href="logo.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0d4a6b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="مواسم">
+<meta name="application-name" content="مواسم">
+<link rel="apple-touch-icon" href="logo-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* نظام التصميم: مسافات 4/8/12/16/24/32 — أحجام خط 13/16/20/36 — حواف 10/16 — لون أساسي واحد (أزرق) ولون إجراء واحد (برتقالي) */
+:root{color-scheme:light dark;
+--bg:light-dark(#f1f5f8,#0a1720);--card:light-dark(#fff,#102331);--ink:light-dark(#0f2532,#e8f1f6);--mute:light-dark(#5b7383,#93adbd);--line:light-dark(#dfe7ed,#1f3646);--field:light-dark(#f7fafc,#0c1c27);
+--sea:#0d4a6b;--sea-soft:light-dark(#e3eff6,#14384d);--act:#f26b1d;--act-ink:#fff;--link:light-dark(#0d5c85,#7cc4ea);
+--r:16px;--r2:10px;--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Cairo,Tahoma,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3,p{margin:0}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* الرأس */
+.top{background:var(--sea);color:#fff;padding:var(--s6) max(5vw,var(--s4)) var(--s5);position:relative;overflow:hidden}
+.top>*{max-width:1240px;margin-inline:auto}
+.rain{position:absolute;inset:0;width:100%;height:100%;max-width:none;pointer-events:none;opacity:.12}
+.brand{display:flex;align-items:center;gap:var(--s4);position:relative}
+.logo{width:56px;height:56px;flex:none;border-radius:14px;box-shadow:0 0 0 2px rgba(255,255,255,.25)}
+.top h1{font-size:clamp(24px,4.5vw,36px);line-height:1.2;font-weight:800;text-wrap:balance}
+.top p{position:relative;margin-top:var(--s3);color:#cfe3ef}
+.stats{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s2);margin-top:var(--s5)}
+@media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stat{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:var(--r2);padding:var(--s3) var(--s4)}
+.stat b{display:block;font-size:28px;line-height:1.1;font-weight:800}
+.stat span{font-size:13px;color:#cfe3ef}
+
+/* التخطيط */
+.wrap{display:grid;gap:var(--s5);padding:var(--s5) max(5vw,var(--s4)) var(--s6);max-width:calc(1240px + 10vw);margin:auto}
+@media(min-width:900px){.wrap{grid-template-columns:minmax(0,380px) minmax(0,1fr);align-items:start}.co{grid-column:1/-1}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:var(--s5)}
+.card>h2{font-size:20px;font-weight:800;line-height:1.3;margin-bottom:var(--s4);padding-bottom:var(--s3);border-bottom:1px solid var(--line)}
+
+/* الحقول */
+label{display:block;font-weight:600;font-size:14px;margin:var(--s4) 0 var(--s2)}
+form>label:first-child{margin-top:0}
+input,select,textarea{width:100%;font-size:16px;padding:10px var(--s3);border:1px solid var(--line);border-radius:var(--r2);background:var(--field);min-height:44px}
+textarea{min-height:80px;resize:vertical}
+input::placeholder,textarea::placeholder{color:var(--mute);opacity:.8}
+:focus-visible{outline:2px solid var(--act);outline-offset:2px}
+.lv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s2)}
+.lv label{margin:0;font-size:14px;font-weight:600;line-height:1.35;border:1px solid var(--line);border-radius:var(--r2);padding:var(--s3);cursor:pointer;display:flex;gap:var(--s2);align-items:center;min-height:52px;background:var(--field)}
+.lv input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
+.lv label:has(input:checked){border-color:var(--sea);box-shadow:inset 0 0 0 1px var(--sea);background:var(--sea-soft)}
+.lv label:has(input:focus-visible){outline:2px solid var(--act);outline-offset:2px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+
+/* الأزرار */
+.btn{display:inline-flex;justify-content:center;align-items:center;gap:var(--s2);min-height:44px;padding:0 var(--s4);border:0;border-radius:var(--r2);background:var(--act);color:var(--act-ink);font-weight:800;cursor:pointer}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.full{width:100%;margin-top:var(--s5);font-size:17px;min-height:50px}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink);font-weight:600;font-size:14px;min-height:40px;padding:0 var(--s3)}
+.msg:empty{display:none}
+.msg{margin-top:var(--s3);font-size:14px;min-height:1.4em;color:var(--mute)}
+.note{font-size:13px;color:var(--mute);margin-top:var(--s3)}
+.sos{margin-top:var(--s4);padding:var(--s3) var(--s4);border-radius:var(--r2);background:var(--sea-soft);font-size:14px}
+
+/* أرقام الشفط تحت النموذج */
+.near:empty{display:none}
+.near{margin-top:var(--s4)}
+.near h3{font-size:16px;font-weight:800;margin-bottom:var(--s2)}
+.nr{display:flex;justify-content:space-between;gap:var(--s3);align-items:center;padding:var(--s3) var(--s4);margin-top:var(--s2);border-radius:var(--r2);background:var(--sea);color:#fff;text-decoration:none;min-height:52px}
+.nr b{direction:ltr;font-size:18px;white-space:nowrap}
+.nr span{font-size:13px;color:#cfe3ef;display:block}
+
+/* البلاغات */
+.bar{display:flex;flex-wrap:wrap;gap:var(--s3);align-items:center;margin-bottom:var(--s3)}
+.bar select{width:auto;flex:1 1 180px}
+.chk{display:flex;gap:var(--s2);align-items:center;font-size:14px;margin:0;font-weight:600;min-height:44px;cursor:pointer}
+.chk input{width:18px;height:18px;min-height:0;accent-color:var(--sea)}
+#state{margin:0 0 var(--s3)}
+.list{display:grid;gap:var(--s3)}
+.rep{display:grid;gap:var(--s2);border:1px solid var(--line);border-inline-start:4px solid var(--c);border-radius:var(--r2);padding:var(--s4)}
+.rep.done{opacity:.6}
+.rep h3{font-size:16px;font-weight:800;line-height:1.4}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3);font-size:13px;color:var(--mute)}
+.tag{font-size:13px;font-weight:700;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);border-radius:999px;padding:2px 10px;white-space:nowrap}
+.rep p{overflow-wrap:anywhere;font-size:15px}
+.acts{display:flex;flex-wrap:wrap;gap:var(--s3);align-items:center;padding-top:var(--s2);border-top:1px solid var(--line)}
+.acts a{color:var(--link);font-weight:600;font-size:14px}
+.acts .btn{margin-inline-start:auto}
+.empty{text-align:center;padding:var(--s6) var(--s3);color:var(--mute);grid-column:1/-1}
+
+/* الشركات */
+.cos{display:grid;gap:var(--s3);grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
+.cc{border:1px solid var(--line);border-radius:var(--r2);padding:var(--s4);display:grid;gap:var(--s2)}
+.cc h3{font-size:16px;font-weight:800}
+.cc .ph{font-size:20px;font-weight:800;direction:ltr;white-space:nowrap;color:var(--ink);text-decoration:none}
+.cc .row{display:flex;flex-wrap:wrap;gap:var(--s3);align-items:center;justify-content:space-between}
+.addco{display:grid;gap:var(--s2);grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));margin-top:var(--s4);padding-top:var(--s4);border-top:1px dashed var(--line)}
+.geo{display:flex;gap:var(--s2)}.geo .btn{white-space:nowrap;min-height:44px}
+
+/* الهوية */
+.name{display:grid;gap:2px}
+.app{font-size:clamp(28px,5vw,40px);font-weight:800;line-height:1.1}
+.kind{justify-self:start;font-size:13px;font-weight:700;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:2px 12px}
+.top h1.sub{position:relative;font-size:20px;font-weight:700;margin-top:var(--s5)}
+.top h1.sub+p{margin-top:var(--s1)}
+/* إضافة للشاشة الرئيسية */
+.ins{grid-column:1/-1}
+.ins-grid{display:grid;gap:var(--s3);grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.os{border:1px solid var(--line);border-radius:var(--r2);padding:var(--s4)}
+.os.me{border-color:var(--sea);box-shadow:inset 0 0 0 1px var(--sea)}
+.os h3{font-size:16px;font-weight:800;display:flex;gap:var(--s2);align-items:center;flex-wrap:wrap}
+.os h3 small{font-size:12px;font-weight:700;color:var(--act-ink);background:var(--sea);border-radius:999px;padding:0 10px}
+.os:not(.me) h3 small{display:none}
+.os ol{margin:var(--s3) 0 0;padding-inline-start:0;list-style:none;counter-reset:s;display:grid;gap:var(--s3)}
+.os li{counter-increment:s;display:grid;grid-template-columns:28px 1fr;gap:var(--s3);align-items:start;font-size:15px}
+.os li::before{content:counter(s);width:28px;height:28px;border-radius:50%;background:var(--sea-soft);color:var(--ink);font-weight:800;font-size:14px;display:grid;place-items:center}
+.ic{display:inline-grid;place-items:center;width:24px;height:24px;border:1px solid var(--line);border-radius:6px;vertical-align:middle;margin-inline:2px}
+.ic svg{width:15px;height:15px}
+#instBtn{margin-top:var(--s4)}
+
+/* إشعارات المدينة */
+.alerts{position:relative;margin-top:var(--s4);display:flex;flex-wrap:wrap;gap:var(--s3);align-items:center;justify-content:space-between;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:var(--r2);padding:var(--s3) var(--s4)}
+.alerts b{display:block;font-size:16px}
+.alerts span{display:block;font-size:13px;color:#cfe3ef;max-width:52ch}
+.arow{display:flex;gap:var(--s2);flex:1 1 280px;max-width:440px}
+.arow select{background:#fff;color:#0f2532;border:0;flex:1 1 auto}
+.arow .btn{white-space:nowrap}
+</style>
+</head>
+<body>
+<header class="top">
+  <svg class="rain" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true">
+    <g stroke="#fff" stroke-width="2" stroke-linecap="round" id="drops"></g>
+    <path d="M0 105 Q50 95 100 105 T200 105 T300 105 T400 105 V120 H0Z" fill="#fff" opacity=".5"/>
+  </svg>
+  <div class="brand"><svg class="logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><clipPath id="lg"><path d="M32 7C32 7 14 27 14 39a18 18 0 0 0 36 0C50 27 32 7 32 7Z"/></clipPath></defs><rect width="64" height="64" rx="15" fill="#0d4a6b"/><path d="M32 7C32 7 14 27 14 39a18 18 0 0 0 36 0C50 27 32 7 32 7Z" fill="#fff"/><g clip-path="url(#lg)"><path d="M29.5 18h5L46 58H18Z" fill="#163d52"/><path d="M32 22v4M32 30v5M32 39v5" stroke="#ff7a1a" stroke-width="2.2" stroke-linecap="round"/><path d="M10 46q5.5-4 11 0t11 0t11 0t11 0V60H10Z" fill="#2f8fc9"/><path d="M10 51q5.5-4 11 0t11 0t11 0t11 0" stroke="#fff" stroke-width="1.8" fill="none" opacity=".8"/></g></svg><div class="name"><span class="app">مواسم</span><span class="kind">مساعدة مدنية</span></div></div>
+  <h1 class="sub">بلّغ عن الطريق المغمور بالمياه</h1>
+  <p>شارك ما تراه على الطريق، ليعرف غيرك أي الطرق مغلقة قبل أن يخرج.</p>
+  <div class="stats" id="stats"></div>
+  <div class="alerts">
+    <div><b>إشعارات مدينتي</b><span id="nstate">يصلك إشعار على هاتفك عند إغلاق طريق، أو وجود عالقين، أو فتح طريق في مدينتك.</span></div>
+    <div class="arow"><select id="ncity" aria-label="مدينة الإشعارات"></select><button class="btn" id="nbtn" type="button">فعّل الإشعارات</button></div>
+  </div>
+</header>
+
+<main class="wrap">
+<section class="card side" aria-labelledby="fh">
+  <h2 id="fh">بلاغ جديد</h2>
+  <form id="f" novalidate>
+    <label for="city">المدينة</label>
+    <select id="city" required></select>
+    <label for="place">اسم الطريق أو المكان</label>
+    <input id="place" maxlength="120" required placeholder="مثال: الطريق الساحلي قرب جزيرة الدوران">
+    <label>حالة الطريق</label>
+    <div class="lv" id="lvBox"></div>
+    <label for="note">تفاصيل (اختياري)</label>
+    <textarea id="note" maxlength="300" placeholder="ارتفاع المياه، سيارات عالقة، طريق بديل…"></textarea>
+    <label for="map">الموقع على الخريطة (اختياري)</label>
+    <div class="geo"><input id="map" type="url" inputmode="url" maxlength="400" placeholder="https://maps.app.goo.gl/…"><button class="btn ghost" type="button" id="geo">موقعي الآن</button></div>
+    <button class="btn full" type="submit">أرسل البلاغ</button>
+    <p class="msg" id="msg" role="status"></p>
+    <div class="near" id="near" aria-live="polite"></div>
+  </form>
+  <p class="sos">إذا كان هناك شخص في خطر، اتصل أولاً برقم الطوارئ <b dir="ltr">1415</b> (إسعاف، مطافئ، شرطة)، ثم أرسل البلاغ.</p>
+</section>
+
+
+<section class="card" aria-labelledby="lh">
+  <h2 id="lh">البلاغات الحالية</h2>
+  <div class="bar">
+    <select id="fcity" aria-label="تصفية حسب المدينة"></select>
+    <label class="chk"><input type="checkbox" id="hideDone" checked> إخفاء الطرق التي فُتحت</label>
+  </div>
+  <p class="note" id="state">جارٍ تحميل البلاغات…</p>
+  <div class="list" id="list"></div>
+</section>
+
+<section class="card co" aria-labelledby="ch">
+  <h2 id="ch">أرقام شركات شفط المياه</h2>
+  <div class="bar"><select id="ccity" aria-label="تصفية الشركات حسب المدينة"></select></div>
+  <div class="cos" id="cos"></div>
+  <p class="note" id="cmsg">الأرقام يضيفها مسؤول الموقع فقط بعد التأكد منها.</p>
+</section>
+
+<section class="card ins" id="install" aria-labelledby="ih">
+  <h2 id="ih">أضف مواسم إلى شاشتك الرئيسية</h2>
+  <p class="note" style="margin:0 0 var(--s4)">بعدها يفتح مواسم من أيقونته مثل أي تطبيق، بدون متجر وبدون تنزيل.</p>
+  <div class="ins-grid">
+    <div class="os" id="osIos">
+      <h3>آيفون <small>جهازك</small></h3>
+      <ol>
+        <li><span>افتح الموقع في متصفح <b>Safari</b>.</span></li>
+        <li><span>اضغط زر المشاركة <span class="ic" aria-label="أيقونة المشاركة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></span> في أسفل الشاشة.</span></li>
+        <li><span>انزل في القائمة واختر <b>إضافة إلى الشاشة الرئيسية</b> <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg></span>.</span></li>
+        <li><span>اضغط <b>إضافة</b> في الأعلى، وستظهر أيقونة مواسم على شاشتك.</span></li>
+      </ol>
+    </div>
+    <div class="os" id="osAnd">
+      <h3>أندرويد <small>جهازك</small></h3>
+      <ol>
+        <li><span>افتح الموقع في متصفح <b>Chrome</b>.</span></li>
+        <li><span>اضغط القائمة <span class="ic" aria-label="أيقونة القائمة"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></span> في أعلى الشاشة.</span></li>
+        <li><span>اختر <b>تثبيت التطبيق</b> أو <b>إضافة إلى الشاشة الرئيسية</b>.</span></li>
+        <li><span>اضغط <b>تثبيت</b>، وستظهر أيقونة مواسم على شاشتك.</span></li>
+      </ol>
+      <button class="btn" id="instBtn" type="button" hidden>ثبّت مواسم الآن</button>
+    </div>
+  </div>
+</section>
+</main>
+
+
+<script type="module">
+// ====== 1) ضعي هنا إعدادات مشروعك من Firebase (راجعي ملف README) ======
+const firebaseConfig = {
+  apiKey: "AIzaSyCTrqRb-yvxlKEbJHjffo6IXPLf__jE088",
+  authDomain: "mawasim-ly.firebaseapp.com",
+  projectId: "mawasim-ly",
+  storageBucket: "mawasim-ly.firebasestorage.app",
+  messagingSenderId: "264789667841",
+  appId: "1:264789667841:web:4eb705ae913e02c40d9000"
+};
+// =====================================================================
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getMessaging, getToken, isSupported } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js";
+import { getFirestore, collection, addDoc, doc, updateDoc, onSnapshot, query, orderBy, limit, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const CITIES=["مصراتة","طرابلس","بنغازي","الخمس","زليتن","سرت","الزاوية","صبراتة","ترهونة","بني وليد","غريان","درنة","البيضاء","طبرق","المرج","أجدابيا","سبها","زوارة","مدينة أخرى"];
+const LV={trapped:{t:"أشخاص أو سيارات عالقة",c:"#d93b3b"},closed:{t:"الطريق مغلق",c:"#ff7a1a"},deep:{t:"مياه عميقة، خطر",c:"#c9a400"},caution:{t:"يمكن المرور بحذر",c:"#2f8fc9"}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const opts=a=>a.map(c=>`<option>${c}</option>`).join("");
+let reports=[],cos=[];
+
+$("drops").innerHTML=Array.from({length:40},(_,i)=>{const x=(i*37)%400,y=(i*53)%90;return `<line x1="${x}" y1="${y}" x2="${x-4}" y2="${y+10}"/>`}).join("");
+$("city").innerHTML=opts(CITIES);
+$("fcity").innerHTML=`<option value="">كل المدن</option>`+opts(CITIES);
+$("ccity").innerHTML=`<option value="">كل المدن</option>`+opts(CITIES);
+$("lvBox").innerHTML=Object.entries(LV).map(([k,v],i)=>`<label><input type="radio" name="lv" value="${k}" ${i==1?"checked":""}><span class="dot" style="--c:${v.c}"></span>${v.t}</label>`).join("");
+try{const c=localStorage.getItem("fl_city");if(c){$("city").value=c;$("fcity").value=c;$("ccity").value=c}}catch(e){}
+
+const ms=t=>t&&t.toMillis?t.toMillis():(typeof t=="number"?t:Date.now());
+function ago(t){const m=Math.round((Date.now()-ms(t))/60000);if(m<1)return"الآن";if(m<60)return`منذ ${m} دقيقة`;const h=Math.round(m/60);if(h<24)return`منذ ${h} ساعة`;return`منذ ${Math.round(h/24)} يوم`}
+
+function render(){
+  const fc=$("fcity").value,hide=$("hideDone").checked;
+  const act=reports.filter(r=>!r.cleared);
+  $("stats").innerHTML=[["بلاغ نشط",act.length],["طريق مغلق",act.filter(r=>r.level=="closed").length],["حالات عالقة",act.filter(r=>r.level=="trapped").length],["طريق فُتح",reports.length-act.length]].map(([l,n])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join("");
+  const rows=reports.filter(r=>(!fc||r.city==fc)&&(!hide||!r.cleared));
+  if(!rows.length){$("list").innerHTML=`<div class="empty">لا توجد بلاغات ${fc?"في "+esc(fc):""} حالياً.<br>إذا رأيت طريقاً مغموراً، كن أول من يبلّغ.</div>`;return}
+  $("list").innerHTML=rows.map(r=>{const v=LV[r.level]||LV.caution;const map=typeof r.map=="string"&&r.map.startsWith("https://")?`<a href="${esc(r.map)}" target="_blank" rel="noopener">افتح الموقع على الخريطة</a>`:"";
+    return `<article class="rep ${r.cleared?"done":""}" style="--c:${r.cleared?"#2e9e6a":v.c}">
+      <h3>${esc(r.place)}</h3>
+      <div class="meta"><span class="tag">${r.cleared?"فُتح الطريق":v.t}</span><span>${esc(r.city)}</span><span>${ago(r.t)}</span></div>
+      ${r.note?`<p>${esc(r.note)}</p>`:""}
+      <div class="acts">${map}<button class="btn ghost" data-id="${esc(r.id)}" data-c="${r.cleared?0:1}">${r.cleared?"ما زال مغموراً":"تم فتح الطريق"}</button></div>
+    </article>`}).join("");
+}
+function renderCos(){
+  renderNear();
+  const fc=$("ccity").value,rows=cos.filter(c=>!fc||c.city==fc);
+  if(!rows.length){$("cos").innerHTML=`<div class="empty">لا توجد أرقام ${fc?"في "+esc(fc):""} بعد.</div>`;return}
+  $("cos").innerHTML=rows.map(c=>{const tel=String(c.phone||"").replace(/[^\d+]/g,"");
+    return `<div class="cc"><h3>${esc(c.name)}</h3><span class="meta">${esc(c.city)}${c.note?" · "+esc(c.note):""}</span>
+    <div class="row"><a class="ph" href="tel:${esc(tel)}">${esc(c.phone)}</a><button class="btn ghost" data-copy="${esc(c.phone)}">نسخ الرقم</button></div></div>`}).join("");
+}
+$("fcity").addEventListener("change",render);
+$("hideDone").addEventListener("change",render);
+
+function renderNear(){
+  const c=$("city").value,rows=cos.filter(x=>x.city==c);
+  $("near").innerHTML=rows.length?`<h3>أرقام شفط المياه في ${esc(c)}</h3>`+rows.map(x=>{const tel=String(x.phone||"").replace(/[^\d+]/g,"");return `<a class="nr" href="tel:${esc(tel)}"><div>${esc(x.name)}${x.note?`<span>${esc(x.note)}</span>`:""}</div><b>${esc(x.phone)}</b></a>`}).join(""):`<p class="note">لا توجد أرقام شفط مياه مسجّلة في ${esc(c)} بعد.</p>`;
+}
+$("city").addEventListener("change",()=>{$("ccity").value=$("city").value;renderCos()});
+$("ccity").addEventListener("change",renderCos);
+setInterval(render,60000);
+
+// زر "موقعي الآن": يضع رابط خرائط Google بإحداثيات الهاتف
+$("geo").addEventListener("click",()=>{
+  if(!navigator.geolocation){$("msg").textContent="هاتفك لا يدعم تحديد الموقع.";return}
+  $("msg").textContent="جارٍ تحديد موقعك…";
+  navigator.geolocation.getCurrentPosition(p=>{
+    $("map").value=`https://www.google.com/maps?q=${p.coords.latitude.toFixed(5)},${p.coords.longitude.toFixed(5)}`;
+    $("msg").textContent="تمت إضافة موقعك.";
+  },()=>{$("msg").textContent="لم نتمكن من تحديد موقعك. اسمح للمتصفح بالوصول إلى الموقع."},{enableHighAccuracy:true,timeout:15000});
+});
+
+let db,fbApp;
+try{fbApp=initializeApp(firebaseConfig);db=getFirestore(fbApp)}catch(e){$("state").textContent="لم تُضبط إعدادات Firebase بعد."}
+
+$("f").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const place=$("place").value.trim(),map=$("map").value.trim();
+  if(!place){$("msg").textContent="اكتب اسم الطريق أو المكان.";$("place").focus();return}
+  if(map&&!map.startsWith("https://")){$("msg").textContent="الرابط يجب أن يبدأ بـ https://";return}
+  try{if(Date.now()-Number(localStorage.getItem("fl_last")||0)<60000){$("msg").textContent="انتظر دقيقة قبل إرسال بلاغ آخر.";return}}catch(err){}
+  const btn=e.submitter;btn.disabled=true;$("msg").textContent="جارٍ الإرسال…";
+  const city=$("city").value;
+  try{
+    const level=document.querySelector("[name=lv]:checked").value;
+    const ref=await addDoc(collection(db,"reports"),{city,place,level,note:$("note").value.trim(),map,t:serverTimestamp(),cleared:false});
+    if(level=="trapped"||level=="closed")post("notify",{id:ref.id,kind:"new"}).catch(()=>{});
+    try{localStorage.setItem("fl_city",city);localStorage.setItem("fl_last",Date.now())}catch(err){}
+    $("msg").textContent="وصل البلاغ، شكراً لك. اتصل بإحدى شركات الشفط بالأسفل.";$("place").value="";$("note").value="";$("map").value="";
+  }catch(err){$("msg").textContent="تعذّر الإرسال، تأكد من الإنترنت وحاول مرة أخرى."}
+  btn.disabled=false;
+});
+
+document.addEventListener("click",async e=>{
+  const b=e.target.closest("button[data-id]");
+  if(b){b.disabled=true;try{const c=b.dataset.c=="1";await updateDoc(doc(db,"reports",b.dataset.id),{cleared:c,ct:serverTimestamp()});if(c)post("notify",{id:b.dataset.id,kind:"cleared"}).catch(()=>{})}catch(err){b.disabled=false;$("state").textContent="تعذّر تحديث البلاغ."}return}
+  const cp=e.target.closest("[data-copy]");
+  if(cp){try{await navigator.clipboard.writeText(cp.dataset.copy);cp.textContent="تم النسخ"}catch(err){cp.textContent="انسخه يدوياً"}}
+});
+
+// ====== إشعارات المدينة ======
+async function post(fn,body){const r=await fetch("/.netlify/functions/"+fn,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});if(!r.ok)throw "server";return r.json()}
+const NK="fl_notify";let nsub=null;
+try{nsub=JSON.parse(localStorage.getItem(NK)||"null")}catch(e){}
+$("ncity").innerHTML=opts(CITIES.filter(c=>c!=="مدينة أخرى"));
+$("ncity").value=nsub?nsub.city:($("city").value=="مدينة أخرى"?"مصراتة":$("city").value);
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const standalone=(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true;
+function nui(){
+  if(nsub){$("nbtn").textContent=$("ncity").value===nsub.city?"أوقف الإشعارات":"انقل الإشعارات لهذه المدينة";$("nstate").textContent=`الإشعارات مفعّلة لمدينة ${nsub.city}.`}
+  else{$("nbtn").textContent="فعّل الإشعارات";$("nstate").textContent="يصلك إشعار على هاتفك عند إغلاق طريق، أو وجود عالقين، أو فتح طريق في مدينتك."}
+}
+$("ncity").addEventListener("change",nui);nui();
+async function deviceToken(){
+  if(!("serviceWorker" in navigator)||!("Notification" in window)||!(await isSupported()))throw "unsupported";
+  const perm=await Notification.requestPermission();if(perm!=="granted")throw "denied";
+  const reg=await navigator.serviceWorker.register("/firebase-messaging-sw.js");
+  const cfg=await (await fetch("/.netlify/functions/config")).json();if(!cfg.vapidKey)throw "config";
+  return getToken(getMessaging(fbApp),{vapidKey:cfg.vapidKey,serviceWorkerRegistration:reg});
+}
+$("nbtn").addEventListener("click",async()=>{
+  const city=$("ncity").value,btn=$("nbtn");
+  if(isIOS&&!standalone){$("nstate").textContent="على آيفون: أضف مواسم إلى الشاشة الرئيسية أولاً (الخطوات في أسفل الصفحة)، ثم افتحه من أيقونته وفعّل الإشعارات.";document.getElementById("install").scrollIntoView({behavior:"smooth"});return}
+  btn.disabled=true;$("nstate").textContent="جارٍ التفعيل…";
+  try{
+    if(nsub&&city===nsub.city){await post("subscribe",{token:nsub.token,old:nsub.city});nsub=null;try{localStorage.removeItem(NK)}catch(e){}}
+    else{const token=await deviceToken();await post("subscribe",{token,city,old:nsub?nsub.city:""});nsub={token,city};try{localStorage.setItem(NK,JSON.stringify(nsub))}catch(e){}}
+    nui();
+  }catch(e){
+    $("nstate").textContent=e==="denied"?"لم تسمح بالإشعارات. اسمح بها من إعدادات المتصفح ثم حاول مجدداً.":e==="unsupported"?"هذا المتصفح لا يدعم الإشعارات. استخدم Chrome على أندرويد، أو أضف مواسم للشاشة الرئيسية على آيفون.":"تعذّر التفعيل، حاول مرة أخرى بعد قليل.";
+  }
+  btn.disabled=false;
+});
+
+if(db){
+  const timer=setTimeout(()=>{$("state").textContent="لا يمكن الوصول إلى البلاغات الآن، تأكد من الإنترنت."},10000);
+  onSnapshot(query(collection(db,"reports"),orderBy("t","desc"),limit(300)),s=>{
+    clearTimeout(timer);
+    reports=s.docs.map(d=>({id:d.id,...d.data({serverTimestamps:"estimate"})}));
+    $("state").textContent="تتحدّث القائمة تلقائياً عند وصول بلاغ جديد.";render();
+  },()=>{clearTimeout(timer);$("state").textContent="تعذّر تحميل البلاغات."});
+  onSnapshot(query(collection(db,"companies"),orderBy("city"),limit(300)),s=>{cos=s.docs.map(d=>({id:d.id,...d.data()}));renderCos()},()=>{});
+}
+render();renderCos();
+
+{const ua=navigator.userAgent;const ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);const and=/Android/.test(ua);
+if(ios)document.getElementById("osIos").classList.add("me");if(and)document.getElementById("osAnd").classList.add("me");
+let dp=null;const ib=document.getElementById("instBtn");
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();dp=e;ib.hidden=false});
+ib.addEventListener("click",async()=>{if(!dp)return;dp.prompt();try{await dp.userChoice}catch(err){}dp=null;ib.hidden=true});
+if(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)document.getElementById("install").hidden=true;}
+</script>
+</body>
+</html>
