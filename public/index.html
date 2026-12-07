@@ -147,6 +147,7 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:.8}
 .prev img{width:88px;height:66px;object-fit:cover;border-radius:var(--r2);border:1px solid var(--line)}
 .rphoto{margin-top:var(--s2)}
 .ai:empty{display:none}
+.paynote{margin-top:var(--s2);padding:var(--s2) var(--s3);border-radius:var(--r2);background:color-mix(in srgb,#f2b01d 16%,transparent);border:1px solid color-mix(in srgb,#f2b01d 45%,transparent);font-size:13px;line-height:1.6}
 /* شريط التبويبات السفلي */
 body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
 .tabs{position:fixed;inset-inline:0;bottom:0;z-index:2000;display:grid;grid-template-columns:1fr 1fr;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -4px 16px rgba(0,0,0,.06)}
@@ -405,7 +406,7 @@ function renderCos(){
   if(!rows.length){$("cos").innerHTML=`<div class="empty">${tr(`لا توجد أرقام ${fc?"في "+esc(fc):""} بعد.`,`No numbers ${fc?"for "+esc(cn(fc)):""} yet.`)}</div>`;return}
   $("cos").innerHTML=rows.map(c=>{const tel=String(c.phone||"").replace(/[^\d+]/g,"");
     return `<div class="cc"><h3>${esc(c.name)}</h3><span class="meta">${esc(cn(c.city))}${c.note?" · "+esc(c.note):""}</span>
-    <div class="row"><a class="ph" href="tel:${esc(tel)}">${esc(c.phone)}</a><span style="display:flex;gap:8px"><a class="btn pump" target="_blank" rel="noopener" data-pump="${esc(c.id)}" data-city="${esc(c.city)}" href="${esc(pumpLink(c,c.city,"",""))}">${tr("اطلب شفط","Request pump")}</a><button class="btn ghost" data-copy="${esc(c.phone)}">${tr("نسخ","Copy")}</button></span></div></div>`}).join("");
+    <div class="row"><a class="ph" href="tel:${esc(tel)}">${esc(c.phone)}</a><span style="display:flex;gap:8px"><a class="btn pump" target="_blank" rel="noopener" data-pump="${esc(c.id)}" data-city="${esc(c.city)}" href="${esc(pumpLink(c,c.city,c.city==$("city").value?(lastRep&&lastRep.city==c.city?lastRep.place:$("place").value.trim()):"",c.city==$("city").value?(lastRep&&lastRep.city==c.city?lastRep.map:$("map").value.trim()):""))}">${tr("اطلب شفط","Request pump")}</a><button class="btn ghost" data-copy="${esc(c.phone)}">${tr("نسخ","Copy")}</button></span></div></div>`}).join("")+`<div style="grid-column:1/-1">${payNote()}</div>`;
 }
 $("fcity").addEventListener("change",render);
 $("hideDone").addEventListener("change",render);
@@ -413,10 +414,12 @@ $("hideDone").addEventListener("change",render);
 function renderNear(){
   const c=$("city").value,rows=cos.filter(x=>x.city==c);
   const r=lastRep&&lastRep.city==c?lastRep:{city:c,place:$("place").value.trim(),map:$("map").value.trim()};
-  $("near").innerHTML=rows.length?`<h3>${lastRep&&lastRep.city==c?tr("اطلب شفط لمكان بلاغك","Request pumping for your report"):tr("أرقام شفط المياه في "+esc(c),"Water pumping in "+esc(cn(c)))}</h3>`+rows.map(x=>{const tel=String(x.phone||"").replace(/[^\d+]/g,"");return `<div class="nrw"><a class="nr" href="tel:${esc(tel)}"><div>${esc(x.name)}${x.note?`<span>${esc(x.note)}</span>`:""}</div><b>${esc(x.phone)}</b></a><a class="btn pump" target="_blank" rel="noopener" data-pump="${esc(x.id)}" data-city="${esc(x.city)}" href="${esc(pumpLink(x,r.city,r.place,r.map))}">${tr("اطلب شفط","Request pump")}</a></div>`}).join(""):`<p class="note">${tr(`لا توجد أرقام شفط مياه مسجّلة في ${esc(c)} بعد.`,`No pumping companies listed in ${esc(cn(c))} yet.`)}</p>`;
+  $("near").innerHTML=rows.length?`<h3>${lastRep&&lastRep.city==c?tr("اطلب شفط لمكان بلاغك","Request pumping for your report"):tr("أرقام شفط المياه في "+esc(c),"Water pumping in "+esc(cn(c)))}</h3>`+rows.map(x=>{const tel=String(x.phone||"").replace(/[^\d+]/g,"");return `<div class="nrw"><a class="nr" href="tel:${esc(tel)}"><div>${esc(x.name)}${x.note?`<span>${esc(x.note)}</span>`:""}</div><b>${esc(x.phone)}</b></a><a class="btn pump" target="_blank" rel="noopener" data-pump="${esc(x.id)}" data-city="${esc(x.city)}" href="${esc(pumpLink(x,r.city,r.place,r.map))}">${tr("اطلب شفط","Request pump")}</a></div>`}).join("")+payNote():`<p class="note">${tr(`لا توجد أرقام شفط مياه مسجّلة في ${esc(c)} بعد.`,`No pumping companies listed in ${esc(cn(c))} yet.`)}</p>`;
 }
 $("city").addEventListener("change",()=>{$("ccity").value=$("city").value;renderCos()});
 $("ccity").addEventListener("change",renderCos);
+$("place").addEventListener("input",()=>{lastRep=null;renderCos()});
+$("map").addEventListener("input",()=>{lastRep=null;renderCos()});
 setInterval(render,60000);
 
 // زر "موقعي الآن": يضع رابط خرائط Google بإحداثيات الهاتف
@@ -425,7 +428,7 @@ $("geo").addEventListener("click",()=>{
   say("msg","جارٍ تحديد موقعك…","Finding your location…");
   navigator.geolocation.getCurrentPosition(p=>{
     curPos={lat:+p.coords.latitude.toFixed(5),lng:+p.coords.longitude.toFixed(5)};
-    $("map").value=`https://www.google.com/maps?q=${curPos.lat},${curPos.lng}`;
+    $("map").value=`https://www.google.com/maps?q=${curPos.lat},${curPos.lng}`;lastRep=null;renderCos();
     say("msg","تمت إضافة موقعك.","Your location was added.");
   },()=>{say("msg","لم نتمكن من تحديد موقعك. اسمح للمتصفح بالوصول إلى الموقع.","Couldn't get your location. Allow the browser to use location.")},{enableHighAccuracy:true,timeout:15000});
 });
@@ -452,7 +455,8 @@ async function checkPhoto(img){
 }
 // رقم ليبي إلى صيغة واتساب الدولية: 0912345678 ← 218912345678
 const waNum=p=>{let d=String(p||"").replace(/\D/g,"");if(d.startsWith("00"))d=d.slice(2);if(d.startsWith("0"))d="218"+d.slice(1);else if(d.length===9)d="218"+d;return d};
-const pumpLink=(c,city,place,map)=>"https://wa.me/"+waNum(c.phone)+"?text="+encodeURIComponent(`السلام عليكم، أحتاج شفط مياه في ${city}${place?" – "+place:""}.${map?"\nالموقع: "+map:""}\n(عن طريق مواسم ${SITE})`);
+const pumpLink=(c,city,place,map)=>"https://wa.me/"+waNum(c.phone)+"?text="+encodeURIComponent(`السلام عليكم، أحتاج سيارة شفط مياه.\n🏙️ المدينة: ${city}\n📍 المنطقة: ${place||"سأحددها في المكالمة"}${map?"\n🗺️ الموقع على الخريطة: "+map:""}\n\nأرجو الاتصال بي لتأكيد الطلب والاتفاق على السعر والموعد.\n(عن طريق مواسم ${SITE})`);
+const payNote=()=>`<p class="paynote">${tr("⚠️ <b>خدمة الشفط مدفوعة.</b> السعر تتفق عليه مع الشركة مباشرة. بعد وصول رسالتك، تتصل بك الشركة لتأكيد الطلب. لا تُرسَل السيارة إلا بعد المكالمة والاتفاق على السعر والموعد. مواسم لا يأخذ أي مبلغ.","⚠️ <b>Pumping is a paid service.</b> You agree on the price directly with the company. After your message, the company calls you to confirm. The truck is sent only after that call, once you agree on the price and time. Mawasim takes no money.")}</p>`;
 const coordsFrom=u=>{const m=String(u||"").match(/[?&]q=(-?\d+\.\d+),\s*(-?\d+\.\d+)/)||String(u||"").match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);return m?{lat:+m[1],lng:+m[2]}:null};
 const inLibya=c=>c&&c.lat>19&&c.lat<34&&c.lng>9&&c.lng<26;
 // الصورة: من الكاميرا مباشرة، وتُصغَّر قبل الإرسال حتى تبقى مجانية
