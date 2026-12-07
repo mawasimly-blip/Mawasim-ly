@@ -183,6 +183,14 @@ ol.steps{padding-inline-start:20px;display:grid;gap:var(--s2);margin:var(--s3) 0
     </ol>
   </section>
 
+  <section class="card" id="statCard" hidden>
+    <h2>الإحصائيات والنقاط السوداء</h2>
+    <p class="note" style="margin:0 0 var(--s3)">اضغطي الزر بعد كل موجة أمطار، فتتحدث خريطة النقاط السوداء للناس وتظهر هنا الأرقام.</p>
+    <button class="btn" id="statBtn" type="button">تحديث الإحصائيات والنقاط السوداء</button>
+    <p class="msg" id="statMsg"></p>
+    <div id="statOut"></div>
+  </section>
+
   <section class="card" id="cosCard" hidden>
     <h2>أرقام شركات شفط المياه</h2>
     <form class="form" id="cf" novalidate>
@@ -206,7 +214,7 @@ ol.steps{padding-inline-start:20px;display:grid;gap:var(--s2);margin:var(--s3) 0
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, addDoc, doc, getDoc, deleteDoc, writeBatch, updateDoc, onSnapshot, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, addDoc, doc, getDoc, getDocs, setDoc, deleteDoc, writeBatch, updateDoc, onSnapshot, query, orderBy, limit, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const app=initializeApp({
   apiKey: "AIzaSyCTrqRb-yvxlKEbJHjffo6IXPLf__jE088",
@@ -220,7 +228,8 @@ const auth=getAuth(app),db=getFirestore(app);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const CITIES=["مصراتة","طرابلس","بنغازي","الخمس","زليتن","سرت","الزاوية","صبراتة","ترهونة","بني وليد","غريان","درنة","البيضاء","طبرق","المرج","أجدابيا","سبها","زوارة","مدينة أخرى"];
-const LV={trapped:"أشخاص عالقون",closed:"طريق مغلق",deep:"مياه عميقة",caution:"يمكن المرور بحذر"};
+const LV={trapped:"أشخاص عالقون",closed:"طريق مغلق",deep:"مياه عميقة",caution:"يمكن المرور بحذر",drain:"مشكلة تصريف"};
+const DK={none:"لا يوجد تصريف",blocked:"بالوعة مسدودة",broken:"بالوعة مكسورة أو مفتوحة",stagnant:"مياه راكدة"};
 $("ccity").innerHTML=CITIES.map(c=>`<option>${c}</option>`).join("");
 const show=(id,on)=>{$(id).hidden=!on};
 let unsub=[];
@@ -236,19 +245,19 @@ $("copyUid").addEventListener("click",async e=>{try{await navigator.clipboard.wr
 
 onAuthStateChanged(auth,async user=>{
   unsub.forEach(f=>f());unsub=[];
-  show("out",!!user);show("login",!user);show("notadmin",false);show("cosCard",false);show("repCard",false);
+  show("out",!!user);show("login",!user);show("notadmin",false);show("statCard",false);show("cosCard",false);show("repCard",false);
   if(!user)return;
   let ok=false;
   try{ok=(await getDoc(doc(db,"admins",user.uid))).exists()}catch(e){}
   if(!ok){$("uid").textContent=user.uid;show("notadmin",true);return}
-  show("cosCard",true);show("repCard",true);
+  show("statCard",true);show("cosCard",true);show("repCard",true);
   unsub.push(onSnapshot(query(collection(db,"companies"),orderBy("city"),limit(500)),s=>{
-    const rows=s.docs.map(d=>({id:d.id,...d.data()}));
+    const rows=s.docs.map(d=>({id:d.id,...d.data()}));coList=rows;
     $("cos").innerHTML=rows.length?rows.map(c=>`<div class="item"><div><b>${esc(c.name)}</b><div class="meta"><span>${esc(c.city)}</span><span dir="ltr">${esc(c.phone)}</span>${c.note?`<span>${esc(c.note)}</span>`:""}</div></div><button class="btn ghost danger" data-del="companies/${esc(c.id)}">حذف</button></div>`).join(""):`<div class="empty">لا توجد شركات بعد.</div>`;
   },()=>{$("cos").innerHTML=`<div class="empty">تعذّر التحميل.</div>`}));
   unsub.push(onSnapshot(query(collection(db,"reports"),orderBy("t","desc"),limit(200)),s=>{
     const rows=s.docs.map(d=>({id:d.id,...d.data()}));
-    $("reps").innerHTML=rows.length?rows.map(r=>`<div class="item"><div><b>${esc(r.place)}</b><div class="meta"><span>${r.cleared?"فُتح":esc(LV[r.level]||"")}</span><span>${esc(r.city)}</span><span>${esc(when(r.t))}</span><span>تأكيدات: ${Number(r.confirms)||0}</span></div>${r.note?`<p class="note">${esc(r.note)}</p>`:""}${r.photo?`<div id="ap-${esc(r.id)}"><button class="btn ghost" data-aphoto="${esc(r.id)}" style="margin-top:8px">📷 عرض الصورة</button></div>`:""}</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" data-tog="${esc(r.id)}" data-c="${r.cleared?0:1}">${r.cleared?"اجعله مغلقاً":"اجعله مفتوحاً"}</button><button class="btn ghost danger" data-del="reports/${esc(r.id)}" data-ph="${r.photo?1:0}">حذف</button></div></div>`).join(""):`<div class="empty">لا توجد بلاغات.</div>`;
+    $("reps").innerHTML=rows.length?rows.map(r=>`<div class="item"><div><b>${esc(r.place)}</b><div class="meta"><span>${r.cleared?"فُتح":esc(LV[r.level]||"")}${r.level==="drain"&&DK[r.kind]?" · "+esc(DK[r.kind]):""}</span><span>${esc(r.city)}</span><span>${esc(when(r.t))}</span><span>تأكيدات: ${Number(r.confirms)||0}</span></div>${r.note?`<p class="note">${esc(r.note)}</p>`:""}${r.photo?`<div id="ap-${esc(r.id)}"><button class="btn ghost" data-aphoto="${esc(r.id)}" style="margin-top:8px">📷 عرض الصورة</button></div>`:""}</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" data-tog="${esc(r.id)}" data-c="${r.cleared?0:1}">${r.cleared?"اجعله مغلقاً":"اجعله مفتوحاً"}</button><button class="btn ghost danger" data-del="reports/${esc(r.id)}" data-ph="${r.photo?1:0}">حذف</button></div></div>`).join(""):`<div class="empty">لا توجد بلاغات.</div>`;
   },()=>{$("reps").innerHTML=`<div class="empty">تعذّر التحميل.</div>`}));
 });
 
@@ -277,6 +286,47 @@ document.addEventListener("click",async e=>{
   if(ap){ap.disabled=true;try{const d=await getDoc(doc(db,"photos",ap.dataset.aphoto));const src=d.exists()?String(d.data().img||""):"";if(!src.startsWith("data:image/jpeg;base64,"))throw 0;const img=new Image();img.src=src;img.style.cssText="display:block;max-width:320px;width:100%;border-radius:10px;margin-top:8px";ap.parentElement.replaceChildren(img)}catch(err){ap.textContent="الصورة غير متاحة"}return}
   const t=e.target.closest("[data-tog]");
   if(t){t.disabled=true;try{await updateDoc(doc(db,"reports",t.dataset.tog),{cleared:t.dataset.c==="1"})}catch(err){t.disabled=false;t.textContent="تعذّر"}}
+});
+
+// ====== الإحصائيات والنقاط السوداء ======
+let coList=[];
+const ms=t=>t&&t.toMillis?t.toMillis():0;
+const inLibya=c=>c&&typeof c.lat=="number"&&typeof c.lng=="number"&&c.lat>19&&c.lat<34&&c.lng>9&&c.lng<26;
+$("statBtn").addEventListener("click",async()=>{
+  const b=$("statBtn");b.disabled=true;$("statMsg").textContent="جارٍ الحساب…";
+  try{
+    const [rs,qs]=await Promise.all([getDocs(query(collection(db,"reports"),orderBy("t","desc"),limit(3000))),getDocs(query(collection(db,"requests"),limit(3000)))]);
+    const reps=rs.docs.map(d=>d.data()),reqs=qs.docs.map(d=>d.data()),now=Date.now();
+    // النقاط السوداء: تجميع البلاغات القريبة (حوالي 100 متر)
+    const grid={};
+    reps.filter(r=>r.level!=="drain"&&inLibya(r)).forEach(r=>{const k=r.lat.toFixed(3)+","+r.lng.toFixed(3);const g=grid[k]||(grid[k]={lat:0,lng:0,n:0,place:"",city:"",t:0});g.lat+=r.lat;g.lng+=r.lng;g.n++;if(ms(r.t)>=g.t){g.t=ms(r.t);g.place=String(r.place||"").slice(0,80);g.city=String(r.city||"").slice(0,40)}});
+    const spots=Object.values(grid).map(g=>({lat:+(g.lat/g.n).toFixed(5),lng:+(g.lng/g.n).toFixed(5),n:g.n,place:g.place,city:g.city})).sort((a,b)=>b.n-a.n).slice(0,300);
+    // أكثر الأماكن تكراراً بالاسم
+    const byName={};
+    reps.filter(r=>r.level!=="drain").forEach(r=>{const p=String(r.place||"").trim().replace(/\s+/g," ");if(!p)return;const k=r.city+"|"+p;const o=byName[k]||(byName[k]={place:p.slice(0,80),city:String(r.city||"").slice(0,40),n:0});o.n++});
+    const top=Object.values(byName).sort((a,b)=>b.n-a.n).filter((o,i)=>o.n>=2||i<5).slice(0,15);
+    // مشاكل التصريف: كل البلاغات (لا تختفي بعد 24 ساعة)
+    const drains=reps.filter(r=>r.level==="drain"&&inLibya(r)).slice(0,300).map(r=>({lat:r.lat,lng:r.lng,kind:String(r.kind||""),place:String(r.place||"").slice(0,80),city:String(r.city||"").slice(0,40)}));
+    const drainAll=reps.filter(r=>r.level==="drain");
+    const dk={};drainAll.forEach(r=>{dk[r.kind]=(dk[r.kind]||0)+1});
+    await setDoc(doc(db,"stats","blackspots"),{updated:serverTimestamp(),spots,top,drains});
+    // أرقام
+    const day=reps.filter(r=>now-ms(r.t)<864e5).length,week=reps.filter(r=>now-ms(r.t)<7*864e5).length;
+    const cnt={};reqs.forEach(q=>{cnt[q.company]=(cnt[q.company]||0)+1});
+    const name=id=>{const c=coList.find(x=>x.id===id);return c?c.name+" ("+c.city+")":"شركة محذوفة"};
+    const reqRows=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([id,n])=>`<div class="item"><b>${esc(name(id))}</b><span>${n} طلب شفط</span></div>`).join("")||`<div class="empty">لا توجد طلبات شفط بعد.</div>`;
+    $("statOut").innerHTML=`<div class="items" style="margin-top:12px">
+      <div class="item"><b>بلاغات آخر 24 ساعة</b><span>${day}</span></div>
+      <div class="item"><b>بلاغات آخر 7 أيام</b><span>${week}</span></div>
+      <div class="item"><b>كل البلاغات</b><span>${reps.length}</span></div>
+      <div class="item"><b>نقاط على الخريطة</b><span>${spots.length}</span></div>
+      <div class="item"><b>كل طلبات الشفط</b><span>${reqs.length}</span></div>
+      <div class="item"><b>مشاكل التصريف</b><span>${drainAll.length}</span></div></div>
+      <h3 style="margin:16px 0 8px">مشاكل التصريف حسب النوع</h3><div class="items">${Object.keys(DK).map(k=>`<div class="item"><b>${esc(DK[k])}</b><span>${dk[k]||0}</span></div>`).join("")}</div>
+      <h3 style="margin:16px 0 8px">طلبات الشفط لكل شركة</h3><div class="items">${reqRows}</div>`;
+    $("statMsg").textContent="تم التحديث، وصارت خريطة النقاط السوداء محدّثة للناس.";
+  }catch(err){$("statMsg").textContent="تعذّر الحساب: "+(err&&err.code||"")}
+  b.disabled=false;
 });
 </script>
 </body>

@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>مواسم | مساعدة مدنية</title>
 <meta name="description" content="مواسم: تطبيق مساعدة مدنية. بلّغ عن الطرق المغمورة بمياه الأمطار في ليبيا وشاهد بلاغات الآخرين وأرقام شركات شفط المياه.">
 <link rel="icon" href="logo.svg">
@@ -146,7 +146,37 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:.8}
 .prev{display:flex;gap:var(--s2);align-items:center}
 .prev img{width:88px;height:66px;object-fit:cover;border-radius:var(--r2);border:1px solid var(--line)}
 .rphoto{margin-top:var(--s2)}
+.ai:empty{display:none}
+/* شريط التبويبات السفلي */
+body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+.tabs{position:fixed;inset-inline:0;bottom:0;z-index:2000;display:grid;grid-template-columns:1fr 1fr;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -4px 16px rgba(0,0,0,.06)}
+.tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:64px;border:0;background:none;font-size:13px;font-weight:700;color:var(--mute);cursor:pointer;position:relative}
+.tabs svg{width:24px;height:24px}
+.tabs button[aria-current=page]{color:var(--link)}
+.tabs button[aria-current=page]::before{content:"";position:absolute;top:0;width:40px;height:3px;border-radius:0 0 3px 3px;background:var(--act)}
+body:not(.mapmode) #spots{display:none}
+body.mapmode .top,body.mapmode main>section:not(#spots){display:none}
+body.mapmode #lmap{height:calc(100dvh - 64px - env(safe-area-inset-bottom) - 190px);min-height:340px}
+.ai{margin-top:var(--s2);padding:var(--s2) var(--s3);border-radius:var(--r2);background:var(--sea-soft);font-size:14px;font-weight:600}
 .rphoto img{display:block;width:100%;max-width:420px;border-radius:var(--r2);border:1px solid var(--line)}
+
+/* واتساب، اطلب شفط، الخريطة */
+.btn.wa{background:#1fa855;color:#fff;font-weight:700;min-height:40px;padding:0 var(--s3);font-size:14px;text-decoration:none}
+.btn.pump{background:#1fa855;color:#fff;text-decoration:none;font-size:14px;min-height:40px;padding:0 var(--s3);white-space:nowrap}
+.nrw{display:flex;gap:var(--s2);align-items:stretch;margin-top:var(--s2)}
+.nrw .nr{flex:1 1 auto;margin-top:0}
+.nrw .pump{align-self:center}
+.acts .wa{margin-inline-start:0}
+#lmap{height:420px;border-radius:var(--r2);border:1px solid var(--line);margin-top:var(--s3)}
+@media(max-width:600px){#lmap{height:340px}}
+.legend{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s4);font-size:13px;color:var(--mute);margin-top:var(--s2)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-inline-end:6px;vertical-align:-1px}
+.tops{margin:var(--s4) 0 0;padding-inline-start:22px;display:grid;gap:var(--s2)}
+.tops li b{font-weight:700}
+.tops li span{color:var(--mute);font-size:13px}
+/* زر اللغة */
+.lang{margin-inline-start:auto;align-self:flex-start;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:999px;padding:0 var(--s4);min-height:40px;font-weight:700;font-size:14px;cursor:pointer}
+.lang:hover{background:rgba(255,255,255,.2)}
 </style>
 </head>
 <body>
@@ -155,89 +185,112 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:.8}
     <g stroke="#fff" stroke-width="2" stroke-linecap="round" id="drops"></g>
     <path d="M0 105 Q50 95 100 105 T200 105 T300 105 T400 105 V120 H0Z" fill="#fff" opacity=".5"/>
   </svg>
-  <div class="brand"><svg class="logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><clipPath id="lg"><path d="M32 7C32 7 14 27 14 39a18 18 0 0 0 36 0C50 27 32 7 32 7Z"/></clipPath></defs><rect width="64" height="64" rx="15" fill="#0d4a6b"/><path d="M32 7C32 7 14 27 14 39a18 18 0 0 0 36 0C50 27 32 7 32 7Z" fill="#fff"/><g clip-path="url(#lg)"><path d="M29.5 18h5L46 58H18Z" fill="#163d52"/><path d="M32 22v4M32 30v5M32 39v5" stroke="#ff7a1a" stroke-width="2.2" stroke-linecap="round"/><path d="M10 46q5.5-4 11 0t11 0t11 0t11 0V60H10Z" fill="#2f8fc9"/><path d="M10 51q5.5-4 11 0t11 0t11 0t11 0" stroke="#fff" stroke-width="1.8" fill="none" opacity=".8"/></g></svg><div class="name"><span class="app">مواسم</span><span class="kind">مساعدة مدنية</span></div></div>
-  <h1 class="sub">بلّغ عن الطريق المغمور بالمياه</h1>
-  <p>شارك ما تراه على الطريق، ليعرف غيرك أي الطرق مغلقة قبل أن يخرج.</p>
+  <div class="brand"><svg class="logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><clipPath id="lg"><path d="M32 7C32 7 14 27 14 39a18 18 0 0 0 36 0C50 27 32 7 32 7Z"/></clipPath></defs><rect width="64" height="64" rx="15" fill="#0d4a6b"/><path d="M32 7C32 7 14 27 14 39a18 18 0 0 0 36 0C50 27 32 7 32 7Z" fill="#fff"/><g clip-path="url(#lg)"><path d="M29.5 18h5L46 58H18Z" fill="#163d52"/><path d="M32 22v4M32 30v5M32 39v5" stroke="#ff7a1a" stroke-width="2.2" stroke-linecap="round"/><path d="M10 46q5.5-4 11 0t11 0t11 0t11 0V60H10Z" fill="#2f8fc9"/><path d="M10 51q5.5-4 11 0t11 0t11 0t11 0" stroke="#fff" stroke-width="1.8" fill="none" opacity=".8"/></g></svg><div class="name"><span class="app" data-i18n="app">مواسم</span><span class="kind" data-i18n="kind">مساعدة مدنية</span></div><button class="lang" id="langBtn" type="button" lang="en">English</button></div>
+  <h1 class="sub" data-i18n="h1">بلّغ عن الطريق المغمور بالمياه</h1>
+  <p data-i18n="p1">شارك ما تراه على الطريق، ليعرف غيرك أي الطرق مغلقة قبل أن يخرج.</p>
   <div class="stats" id="stats"></div>
   <div class="alerts">
-    <div><b>إشعارات مدينتي</b><span id="nstate">يصلك إشعار على هاتفك عند إغلاق طريق، أو وجود عالقين، أو فتح طريق في مدينتك.</span></div>
-    <div class="arow"><select id="ncity" aria-label="مدينة الإشعارات"></select><button class="btn" id="nbtn" type="button">فعّل الإشعارات</button></div>
+    <div><b data-i18n="alerts">إشعارات مدينتي</b><span id="nstate">يصلك إشعار على هاتفك عند إغلاق طريق، أو وجود عالقين، أو فتح طريق في مدينتك.</span></div>
+    <div class="arow"><select id="ncity" aria-label="مدينة الإشعارات" data-i18n-al="alCity"></select><button class="btn" id="nbtn" type="button">فعّل الإشعارات</button></div>
   </div>
 </header>
 
 <main class="wrap">
 <section class="card side" aria-labelledby="fh">
-  <h2 id="fh">بلاغ جديد</h2>
+  <h2 id="fh" data-i18n="newRep">بلاغ جديد</h2>
   <form id="f" novalidate>
-    <label for="city">المدينة</label>
+    <label for="city" data-i18n="city">المدينة</label>
     <select id="city" required></select>
-    <label for="place">اسم الطريق أو المكان</label>
-    <input id="place" maxlength="120" required placeholder="مثال: الطريق الساحلي قرب جزيرة الدوران">
-    <label>حالة الطريق</label>
+    <label for="place" data-i18n="place">اسم الطريق أو المكان</label>
+    <input id="place" maxlength="120" required data-i18n-ph="phPlace" placeholder="مثال: الطريق الساحلي قرب جزيرة الدوران">
+    <label data-i18n="type">نوع البلاغ</label>
     <div class="lv" id="lvBox"></div>
-    <label for="note">تفاصيل (اختياري)</label>
-    <textarea id="note" maxlength="300" placeholder="ارتفاع المياه، سيارات عالقة، طريق بديل…"></textarea>
-    <label for="map">الموقع على الخريطة (اختياري)</label>
-    <div class="geo"><input id="map" type="url" inputmode="url" maxlength="400" placeholder="https://maps.app.goo.gl/…"><button class="btn ghost" type="button" id="geo">موقعي الآن</button></div>
-    <label>صورة من المكان (اختياري)</label>
+    <div id="dkBox" hidden>
+      <label for="dkind" data-i18n="what">ما المشكلة؟</label>
+      <select id="dkind"></select>
+      <p class="note" style="margin-top:6px" data-i18n="dkNote">صوّر المشكلة واضغط «موقعي الآن»، حتى تظهر على الخريطة وتصل للبلدية.</p>
+    </div>
+    <label for="note" data-i18n="details">تفاصيل (اختياري)</label>
+    <textarea id="note" maxlength="300" data-i18n-ph="phNote" placeholder="ارتفاع المياه، سيارات عالقة، طريق بديل…"></textarea>
+    <label for="map" data-i18n="mapLbl">الموقع على الخريطة (اختياري)</label>
+    <div class="geo"><input id="map" type="url" inputmode="url" maxlength="400" placeholder="https://maps.app.goo.gl/…"><button class="btn ghost" type="button" id="geo" data-i18n="geo">موقعي الآن</button></div>
+    <label data-i18n="photo">صورة من المكان (اختياري)</label>
     <div class="cam">
       <input id="photo" type="file" accept="image/*" capture="environment" hidden>
-      <button class="btn ghost" type="button" id="camBtn">📷 التقط صورة الآن</button>
-      <div class="prev" id="prev" hidden><img id="prevImg" alt="الصورة المرفقة"><button class="btn ghost" type="button" id="camDel">إزالة</button></div>
+      <button class="btn ghost" type="button" id="camBtn" data-i18n="cam">📷 التقط صورة الآن</button>
+      <div class="prev" id="prev" hidden><img id="prevImg" alt="الصورة المرفقة"><button class="btn ghost" type="button" id="camDel" data-i18n="del">إزالة</button></div>
     </div>
-    <p class="note" style="margin-top:6px">ركّز في الصورة على الطريق والماء.</p>
-    <button class="btn full" type="submit">أرسل البلاغ</button>
+    <p class="note" style="margin-top:6px" data-i18n="camNote">ركّز في الصورة على الطريق والماء.</p>
+    <p class="ai" id="aiRes" aria-live="polite"></p>
+    <button class="btn full" type="submit" data-i18n="send">أرسل البلاغ</button>
     <p class="msg" id="msg" role="status"></p>
     <div class="near" id="near" aria-live="polite"></div>
   </form>
-  <p class="sos">إذا كان هناك شخص في خطر، اتصل أولاً برقم الطوارئ <b dir="ltr">1415</b> (إسعاف، مطافئ، شرطة)، ثم أرسل البلاغ.</p>
+  <p class="sos" data-i18n="sos">إذا كان هناك شخص في خطر، اتصل أولاً برقم الطوارئ <b dir="ltr">1415</b> (إسعاف، مطافئ، شرطة)، ثم أرسل البلاغ.</p>
 </section>
 
 
 <section class="card" aria-labelledby="lh">
-  <h2 id="lh">البلاغات الحالية</h2>
+  <h2 id="lh" data-i18n="cur">البلاغات الحالية</h2>
   <div class="bar">
-    <select id="fcity" aria-label="تصفية حسب المدينة"></select>
-    <label class="chk"><input type="checkbox" id="hideDone" checked> إخفاء الطرق التي فُتحت</label>
+    <select id="fcity" aria-label="تصفية حسب المدينة" data-i18n-al="alFilter"></select>
+    <label class="chk"><input type="checkbox" id="hideDone" checked> <span data-i18n="hide">إخفاء الطرق التي فُتحت</span></label>
   </div>
   <p class="note" id="state">جارٍ تحميل البلاغات…</p>
   <div class="list" id="list"></div>
 </section>
 
+<section class="card co" id="spots" aria-labelledby="sh">
+  <h2 id="sh" data-i18n="spots">خريطة النقاط السوداء</h2>
+  <p class="note" style="margin:0 0 var(--s3)" data-i18n="spotsSub">الأماكن التي تتكرر فيها البلاغات كل مرة تمطر، مع بلاغات آخر 24 ساعة.</p>
+  <button class="btn" id="mapBtn" type="button" data-i18n="mapBtn">اعرض الخريطة</button>
+  <div id="mapBox" hidden>
+    <div id="lmap"></div>
+    <div class="legend"><span><i style="background:#d93b3b"></i><span data-i18n="lg1">نقطة سوداء (كلما كبرت تكرر الغرق أكثر)</span></span><span><i style="background:#f26b1d"></i><span data-i18n="lg2">بلاغ اليوم</span></span><span><i style="background:#6b4fc9"></i><span data-i18n="lg3">مشكلة تصريف</span></span></div>
+    <p class="note" id="spotsNote"></p>
+    <ol class="tops" id="topSpots"></ol>
+  </div>
+</section>
+
 <section class="card co" aria-labelledby="ch">
-  <h2 id="ch">أرقام شركات شفط المياه</h2>
-  <div class="bar"><select id="ccity" aria-label="تصفية الشركات حسب المدينة"></select></div>
+  <h2 id="ch" data-i18n="cos">أرقام شركات شفط المياه</h2>
+  <div class="bar"><select id="ccity" aria-label="تصفية الشركات حسب المدينة" data-i18n-al="alCos"></select></div>
   <div class="cos" id="cos"></div>
-  <p class="note" id="cmsg">الأرقام يضيفها مسؤول الموقع فقط بعد التأكد منها.</p>
+  <p class="note" id="cmsg" data-i18n="cmsg">الأرقام يضيفها مسؤول الموقع فقط بعد التأكد منها.</p>
 </section>
 
 <section class="card ins" id="install" aria-labelledby="ih">
-  <h2 id="ih">أضف مواسم إلى شاشتك الرئيسية</h2>
-  <p class="note" style="margin:0 0 var(--s4)">بعدها يفتح مواسم من أيقونته مثل أي تطبيق، بدون متجر وبدون تنزيل.</p>
+  <h2 id="ih" data-i18n="inst">أضف مواسم إلى شاشتك الرئيسية</h2>
+  <p class="note" style="margin:0 0 var(--s4)" data-i18n="instSub">بعدها يفتح مواسم من أيقونته مثل أي تطبيق، بدون متجر وبدون تنزيل.</p>
   <div class="ins-grid">
     <div class="os" id="osIos">
-      <h3>آيفون <small>جهازك</small></h3>
+      <h3 data-i18n="ios">آيفون <small>جهازك</small></h3>
       <ol>
-        <li><span>افتح الموقع في متصفح <b>Safari</b>.</span></li>
-        <li><span>اضغط زر المشاركة <span class="ic" aria-label="أيقونة المشاركة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></span> في أسفل الشاشة.</span></li>
-        <li><span>انزل في القائمة واختر <b>إضافة إلى الشاشة الرئيسية</b> <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg></span>.</span></li>
-        <li><span>اضغط <b>إضافة</b> في الأعلى، وستظهر أيقونة مواسم على شاشتك.</span></li>
+        <li><span data-i18n="i1">افتح الموقع في متصفح <b>Safari</b>.</span></li>
+        <li><span><span data-i18n="i2a">اضغط زر المشاركة</span> <span class="ic" aria-label="أيقونة المشاركة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></span> <span data-i18n="i2b">في أسفل الشاشة.</span></span></li>
+        <li><span><span data-i18n="i3">انزل في القائمة واختر <b>إضافة إلى الشاشة الرئيسية</b></span> <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg></span>.</span></li>
+        <li><span data-i18n="i4">اضغط <b>إضافة</b> في الأعلى، وستظهر أيقونة مواسم على شاشتك.</span></li>
       </ol>
     </div>
     <div class="os" id="osAnd">
-      <h3>أندرويد <small>جهازك</small></h3>
+      <h3 data-i18n="and">أندرويد <small>جهازك</small></h3>
       <ol>
-        <li><span>افتح الموقع في متصفح <b>Chrome</b>.</span></li>
-        <li><span>اضغط القائمة <span class="ic" aria-label="أيقونة القائمة"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></span> في أعلى الشاشة.</span></li>
-        <li><span>اختر <b>تثبيت التطبيق</b> أو <b>إضافة إلى الشاشة الرئيسية</b>.</span></li>
-        <li><span>اضغط <b>تثبيت</b>، وستظهر أيقونة مواسم على شاشتك.</span></li>
+        <li><span data-i18n="a1">افتح الموقع في متصفح <b>Chrome</b>.</span></li>
+        <li><span><span data-i18n="a2a">اضغط القائمة</span> <span class="ic" aria-label="أيقونة القائمة"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></span> <span data-i18n="a2b">في أعلى الشاشة.</span></span></li>
+        <li><span data-i18n="a3">اختر <b>تثبيت التطبيق</b> أو <b>إضافة إلى الشاشة الرئيسية</b>.</span></li>
+        <li><span data-i18n="a4">اضغط <b>تثبيت</b>، وستظهر أيقونة مواسم على شاشتك.</span></li>
       </ol>
-      <button class="btn" id="instBtn" type="button" hidden>ثبّت مواسم الآن</button>
+      <button class="btn" id="instBtn" type="button" hidden data-i18n="instBtn">ثبّت مواسم الآن</button>
     </div>
   </div>
 </section>
 </main>
 
+
+<nav class="tabs" aria-label="التنقل" data-i18n-al="alNav">
+  <button type="button" id="tabHome" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h5v-6h4v6h5V9.5"/></svg><span data-i18n="tabHome">الرئيسية</span></button>
+  <button type="button" id="tabMap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/></svg><span data-i18n="tabMap">الخريطة</span></button>
+</nav>
 
 <script type="module">
 // ====== 1) ضعي هنا إعدادات مشروعك من Firebase (راجعي ملف README) ======
@@ -256,21 +309,61 @@ import { getMessaging, getToken, isSupported, onMessage } from "https://www.gsta
 import { getFirestore, collection, addDoc, doc, getDoc, setDoc, updateDoc, onSnapshot, query, where, orderBy, limit, serverTimestamp, increment, writeBatch, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const CITIES=["مصراتة","طرابلس","بنغازي","الخمس","زليتن","سرت","الزاوية","صبراتة","ترهونة","بني وليد","غريان","درنة","البيضاء","طبرق","المرج","أجدابيا","سبها","زوارة","مدينة أخرى"];
-const LV={trapped:{t:"أشخاص أو سيارات عالقة",c:"#d93b3b"},closed:{t:"الطريق مغلق",c:"#ff7a1a"},deep:{t:"مياه عميقة، خطر",c:"#c9a400"},caution:{t:"يمكن المرور بحذر",c:"#2f8fc9"}};
+const LV={trapped:{t:"أشخاص أو سيارات عالقة",c:"#d93b3b"},closed:{t:"الطريق مغلق",c:"#ff7a1a"},deep:{t:"مياه عميقة، خطر",c:"#c9a400"},caution:{t:"يمكن المرور بحذر",c:"#2f8fc9"},drain:{t:"مشكلة تصريف",c:"#6b4fc9"}};
+const DK={none:"🚫 لا يوجد تصريف أصلاً",blocked:"🕳️ بالوعة مسدودة",broken:"⚠️ بالوعة مكسورة أو مفتوحة",stagnant:"💧 مياه راكدة من أيام"};
 const $=id=>document.getElementById(id);
+// ====== اللغة: العربية (الافتراضية) والإنجليزية ======
+let lang="ar";try{if(localStorage.getItem("fl_lang")==="en")lang="en"}catch(e){}
+const tr=(ar,en)=>lang==="en"?en:ar;
+const CITY_EN={"مصراتة":"Misrata","طرابلس":"Tripoli","بنغازي":"Benghazi","الخمس":"Al Khums","زليتن":"Zliten","سرت":"Sirte","الزاوية":"Zawiya","صبراتة":"Sabratha","ترهونة":"Tarhuna","بني وليد":"Bani Walid","غريان":"Gharyan","درنة":"Derna","البيضاء":"Al Bayda","طبرق":"Tobruk","المرج":"Al Marj","أجدابيا":"Ajdabiya","سبها":"Sabha","زوارة":"Zuwara","مدينة أخرى":"Other city"};
+const cn=c=>lang==="en"&&CITY_EN[c]?CITY_EN[c]:c;
+const LV_EN={trapped:"People or cars stuck",closed:"Road closed",deep:"Deep water, danger",caution:"Passable with caution",drain:"Drainage problem"};
+const DK_EN={none:"🚫 No drainage at all",blocked:"🕳️ Blocked drain",broken:"⚠️ Broken or open drain",stagnant:"💧 Standing water for days"};
+const lt=k=>LV[k]?tr(LV[k].t,LV_EN[k]):tr(LV.caution.t,LV_EN.caution);
+const dk=k=>tr(DK[k],DK_EN[k]);
+const EN={app:"Mawasim",kind:"Civil Assistance",h1:"Report a flooded road",p1:"Share what you see on the road, so others know which roads are closed before they head out.",
+alerts:"My city alerts",alCity:"Alerts city",newRep:"New report",city:"City",place:"Road or place name",phPlace:"e.g. Coastal road near the roundabout",type:"Report type",what:"What's the problem?",
+dkNote:"Take a photo and tap “My location” so it shows on the map and reaches the municipality.",details:"Details (optional)",phNote:"Water depth, stuck cars, alternative route…",mapLbl:"Map location (optional)",geo:"My location",
+photo:"Photo of the place (optional)",cam:"📷 Take a photo now",del:"Remove",camNote:"Keep the road and the water in the photo.",send:"Send report",
+sos:'If someone is in danger, first call the emergency number <b dir="ltr">1415</b> (ambulance, fire, police), then send the report.',
+cur:"Current reports",alFilter:"Filter by city",hide:"Hide roads that reopened",spots:"Black spots map",spotsSub:"Places that flood every time it rains, plus reports from the last 24 hours.",mapBtn:"Show the map",
+lg1:"Black spot (bigger = floods more often)",lg2:"Today's report",lg3:"Drainage problem",cos:"Water pumping companies",alCos:"Filter companies by city",cmsg:"Numbers are added only by the site admin after checking them.",
+inst:"Add Mawasim to your home screen",instSub:"Then Mawasim opens from its icon like any app, with no store and no download.",ios:"iPhone <small>Your device</small>",and:"Android <small>Your device</small>",
+i1:"Open the site in <b>Safari</b>.",i2a:"Tap the Share button",i2b:"at the bottom of the screen.",i3:"Scroll down and choose <b>Add to Home Screen</b>",i4:"Tap <b>Add</b> at the top, and the Mawasim icon will appear on your screen.",
+a1:"Open the site in <b>Chrome</b>.",a2a:"Tap the menu",a2b:"at the top of the screen.",a3:"Choose <b>Install app</b> or <b>Add to Home screen</b>.",a4:"Tap <b>Install</b>, and the Mawasim icon will appear on your screen.",instBtn:"Install Mawasim now",tabHome:"Home",tabMap:"Map",alNav:"Navigation"};
+const said={};
+function say(id,ar,en){said[id]=[ar,en];$(id).textContent=tr(ar,en)}
+function applyLang(){
+  const h=document.documentElement;h.lang=lang;h.dir=lang==="en"?"ltr":"rtl";
+  document.title=tr("مواسم | مساعدة مدنية","Mawasim | Civil Assistance");
+  document.querySelectorAll("[data-i18n]").forEach(el=>{if(el._ar==null)el._ar=el.innerHTML;el.innerHTML=lang==="en"?(EN[el.dataset.i18n]??el._ar):el._ar});
+  document.querySelectorAll("[data-i18n-ph]").forEach(el=>{if(el._ph==null)el._ph=el.placeholder;el.placeholder=lang==="en"?EN[el.dataset.i18nPh]:el._ph});
+  document.querySelectorAll("[data-i18n-al]").forEach(el=>{if(el._al==null)el._al=el.getAttribute("aria-label");el.setAttribute("aria-label",lang==="en"?EN[el.dataset.i18nAl]:el._al)});
+  for(const id in said)$(id).textContent=tr(...said[id]);
+  const b=$("langBtn");b.textContent=lang==="en"?"العربية":"English";b.lang=lang==="en"?"ar":"en";
+}
+function buildSelects(){
+  const ids=["city","fcity","ccity","ncity","dkind"],keep=ids.map(i=>$(i).value);
+  const all=`<option value="">${tr("كل المدن","All cities")}</option>`;
+  $("city").innerHTML=opts(CITIES);$("fcity").innerHTML=all+opts(CITIES);$("ccity").innerHTML=all+opts(CITIES);
+  $("ncity").innerHTML=opts(CITIES.filter(c=>c!=="مدينة أخرى"));
+  $("dkind").innerHTML=Object.keys(DK).map(k=>`<option value="${k}">${dk(k)}</option>`).join("");
+  ids.forEach((i,n)=>{if(keep[n]||i=="fcity"||i=="ccity")$(i).value=keep[n]});
+}
+function buildLv(){
+  const cur=(document.querySelector("[name=lv]:checked")||{}).value||"closed";
+  $("lvBox").innerHTML=Object.entries(LV).map(([k,v])=>`<label><input type="radio" name="lv" value="${k}" ${k==cur?"checked":""}><span class="dot" style="--c:${v.c}"></span>${lt(k)}</label>`).join("");
+}
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const opts=a=>a.map(c=>`<option>${c}</option>`).join("");
+const opts=a=>a.map(c=>`<option value="${c}">${cn(c)}</option>`).join("");
 let reports=[],cos=[];
 
 $("drops").innerHTML=Array.from({length:40},(_,i)=>{const x=(i*37)%400,y=(i*53)%90;return `<line x1="${x}" y1="${y}" x2="${x-4}" y2="${y+10}"/>`}).join("");
-$("city").innerHTML=opts(CITIES);
-$("fcity").innerHTML=`<option value="">كل المدن</option>`+opts(CITIES);
-$("ccity").innerHTML=`<option value="">كل المدن</option>`+opts(CITIES);
-$("lvBox").innerHTML=Object.entries(LV).map(([k,v],i)=>`<label><input type="radio" name="lv" value="${k}" ${i==1?"checked":""}><span class="dot" style="--c:${v.c}"></span>${v.t}</label>`).join("");
+buildSelects();buildLv();applyLang();say("state","جارٍ تحميل البلاغات…","Loading reports…");
 try{const c=localStorage.getItem("fl_city");if(c){$("city").value=c;$("fcity").value=c;$("ccity").value=c}}catch(e){}
 
 const ms=t=>t&&t.toMillis?t.toMillis():(typeof t=="number"?t:Date.now());
-function ago(t){const m=Math.round((Date.now()-ms(t))/60000);if(m<1)return"الآن";if(m<60)return`منذ ${m} دقيقة`;const h=Math.round(m/60);if(h<24)return`منذ ${h} ساعة`;return`منذ ${Math.round(h/24)} يوم`}
+function ago(t){const m=Math.round((Date.now()-ms(t))/60000);if(m<1)return tr("الآن","just now");if(m<60)return tr(`منذ ${m} دقيقة`,`${m} min ago`);const h=Math.round(m/60);if(h<24)return tr(`منذ ${h} ساعة`,`${h} h ago`);const d=Math.round(h/24);return tr(`منذ ${d} يوم`,`${d} d ago`)}
 
 const DAY=24*60*60*1000;
 const mine=k=>{try{return JSON.parse(localStorage.getItem("fl_votes")||"{}")[k]}catch(e){return false}};
@@ -279,42 +372,48 @@ function render(){
   const fc=$("fcity").value,hide=$("hideDone").checked,now=Date.now();
   const fresh=reports.filter(r=>now-ms(r.t)<DAY);
   const act=fresh.filter(r=>!r.cleared);
-  $("stats").innerHTML=[["بلاغ نشط",act.length],["طريق مغلق",act.filter(r=>r.level=="closed").length],["حالات عالقة",act.filter(r=>r.level=="trapped").length],["طريق فُتح",fresh.length-act.length]].map(([l,n])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join("");
+  $("stats").innerHTML=[[tr("بلاغ نشط","Active reports"),act.length],[tr("طريق مغلق","Roads closed"),act.filter(r=>r.level=="closed").length],[tr("حالات عالقة","People stuck"),act.filter(r=>r.level=="trapped").length],[tr("طريق فُتح","Roads reopened"),fresh.length-act.length]].map(([l,n])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join("");
   const rows=fresh.filter(r=>(!fc||r.city==fc)&&(!hide||!r.cleared));
-  if(!rows.length){$("list").innerHTML=`<div class="empty">لا توجد بلاغات ${fc?"في "+esc(fc):""} خلال آخر 24 ساعة.<br>إذا رأيت طريقاً مغموراً، كن أول من يبلّغ.</div>`;return}
-  $("list").innerHTML=rows.map(r=>{const v=LV[r.level]||LV.caution;const map=typeof r.map=="string"&&r.map.startsWith("https://")?`<a href="${esc(r.map)}" target="_blank" rel="noopener">افتح الموقع على الخريطة</a>`:"";
+  if(!rows.length){$("list").innerHTML=`<div class="empty">${tr(`لا توجد بلاغات ${fc?"في "+esc(fc):""} خلال آخر 24 ساعة.<br>إذا رأيت طريقاً مغموراً، كن أول من يبلّغ.`,`No reports ${fc?"in "+esc(cn(fc)):""} in the last 24 hours.<br>If you see a flooded road, be the first to report it.`)}</div>`;return}
+  const OPEN=tr("فُتح الطريق","Road reopened");
+  $("list").innerHTML=rows.map(r=>{const vt=lt(r.level),vc=(LV[r.level]||LV.caution).c;const hasMap=typeof r.map=="string"&&r.map.startsWith("https://");
+    const map=hasMap?`<a href="${esc(r.map)}" target="_blank" rel="noopener">${tr("افتح الموقع على الخريطة","Open on map")}</a>`:"";
     const id=esc(r.id),cf=Number(r.confirms)||0,op=Number(r.opens)||0;
-    const cfTxt=cf?`<span class="cf">أكّده ${cf===1?"شخص واحد":cf===2?"شخصان":cf+" أشخاص"}</span>`:"";
+    const T=lang==="en"?trans[r.id]:null,canTl=lang==="en"&&/[\u0600-\u06FF]/.test((r.place||"")+(r.note||""));
+    const cfTxt=cf?`<span class="cf">${tr(`أكّده ${cf===1?"شخص واحد":cf===2?"شخصان":cf+" أشخاص"}`,`Confirmed by ${cf} ${cf===1?"person":"people"}`)}</span>`:"";
     let btns;
-    if(r.cleared){btns=`<button class="btn ghost" data-act="reopen" data-id="${id}">ما زال مغموراً</button>`}
+    if(r.level==="drain"){btns=mine("c"+r.id)?`<button class="btn ghost" disabled>${tr("أكّدتَها ✓","Confirmed ✓")}</button>`:`<button class="btn ghost" data-act="confirm" data-id="${id}" data-n="${cf}">${tr("أؤكّد المشكلة","I confirm this")}</button>`}
+    else if(r.cleared){btns=`<button class="btn ghost" data-act="reopen" data-id="${id}">${tr("ما زال مغموراً","Still flooded")}</button>`}
     else{
-      const c1=mine("c"+r.id)?`<button class="btn ghost" disabled>أكّدتَه ✓</button>`:`<button class="btn ghost" data-act="confirm" data-id="${id}" data-n="${cf}">ما زال مغلقاً، أؤكّد</button>`;
-      const c2=mine("o"+r.id)?`<button class="btn ghost" disabled>بلّغتَ بفتحه ✓</button>`:`<button class="btn ghost" data-act="open" data-id="${id}" data-n="${op}">الطريق فُتح</button>`;
+      const c1=mine("c"+r.id)?`<button class="btn ghost" disabled>${tr("أكّدتَه ✓","Confirmed ✓")}</button>`:`<button class="btn ghost" data-act="confirm" data-id="${id}" data-n="${cf}">${tr("ما زال مغلقاً، أؤكّد","Still closed, I confirm")}</button>`;
+      const c2=mine("o"+r.id)?`<button class="btn ghost" disabled>${tr("بلّغتَ بفتحه ✓","You reported it open ✓")}</button>`:`<button class="btn ghost" data-act="open" data-id="${id}" data-n="${op}">${tr("الطريق فُتح","Road is open")}</button>`;
       btns=c1+c2;
     }
-    const opTxt=!r.cleared&&op===1?`<p class="wait">شخص واحد قال إن الطريق فُتح، ننتظر تأكيد شخص ثانٍ.</p>`:"";
-    return `<article class="rep ${r.cleared?"done":""}" style="--c:${r.cleared?"#2e9e6a":v.c}">
-      <h3>${esc(r.place)}</h3>
-      <div class="meta"><span class="tag">${r.cleared?"فُتح الطريق":v.t}</span><span>${esc(r.city)}</span><span>${ago(r.t)}</span>${cfTxt}</div>
-      ${r.note?`<p>${esc(r.note)}</p>`:""}${opTxt}
-      ${r.photo?`<div class="rphoto" id="ph-${id}"><button class="btn ghost" data-photo="${id}">📷 عرض الصورة</button></div>`:""}
-      <div class="acts">${map}<span class="bb">${btns}</span></div>
+    const opTxt=r.level!=="drain"&&!r.cleared&&op===1?`<p class="wait">${tr("شخص واحد قال إن الطريق فُتح، ننتظر تأكيد شخص ثانٍ.","One person said the road is open; waiting for a second person to confirm.")}</p>`:"";
+    const shareTxt=`⚠️ ${r.cleared?OPEN:vt} ${tr("في","in")} ${cn(r.city)}: ${r.place}${r.note?"\n"+r.note:""}${hasMap?"\n📍 "+r.map:""}\n\n${tr("تابع حالة الطرق عبر مواسم 👇","Follow road conditions on Mawasim 👇")}\n${SITE}`;
+    return `<article class="rep ${r.cleared?"done":""}" style="--c:${r.cleared?"#2e9e6a":vc}">
+      <h3>${esc(T&&T.place||r.place)}</h3>
+      <div class="meta"><span class="tag">${r.cleared?OPEN:vt}</span>${r.level==="drain"&&DK[r.kind]?`<span>${dk(r.kind)}</span>`:""}${r.ai&&AI_D[r.ai]?`<span title="${tr("تقدير الذكاء الاصطناعي من الصورة","AI estimate from the photo")}">🤖 ${aiTxt(r.ai)}</span>`:""}<span>${esc(cn(r.city))}</span><span>${ago(r.t)}</span>${cfTxt}</div>
+      ${r.note?`<p>${esc(T&&T.note||r.note)}</p>`:""}${T?`<p class="wait">🌐 Translated by AI from Arabic</p>`:canTl?`<div><button class="btn ghost" data-tl="${id}">🌐 Translate</button></div>`:""}${opTxt}
+      ${r.photo?`<div class="rphoto" id="ph-${id}"><button class="btn ghost" data-photo="${id}">${tr("📷 عرض الصورة","📷 View photo")}</button></div>`:""}
+      <div class="acts">${map}<a class="btn wa" target="_blank" rel="noopener" href="${esc("https://wa.me/?text="+encodeURIComponent(shareTxt))}">${tr("مشاركة واتساب","Share on WhatsApp")}</a><span class="bb">${btns}</span></div>
     </article>`}).join("");
 }
 function renderCos(){
   renderNear();
   const fc=$("ccity").value,rows=cos.filter(c=>!fc||c.city==fc);
-  if(!rows.length){$("cos").innerHTML=`<div class="empty">لا توجد أرقام ${fc?"في "+esc(fc):""} بعد.</div>`;return}
+  if(!rows.length){$("cos").innerHTML=`<div class="empty">${tr(`لا توجد أرقام ${fc?"في "+esc(fc):""} بعد.`,`No numbers ${fc?"for "+esc(cn(fc)):""} yet.`)}</div>`;return}
   $("cos").innerHTML=rows.map(c=>{const tel=String(c.phone||"").replace(/[^\d+]/g,"");
-    return `<div class="cc"><h3>${esc(c.name)}</h3><span class="meta">${esc(c.city)}${c.note?" · "+esc(c.note):""}</span>
-    <div class="row"><a class="ph" href="tel:${esc(tel)}">${esc(c.phone)}</a><button class="btn ghost" data-copy="${esc(c.phone)}">نسخ الرقم</button></div></div>`}).join("");
+    return `<div class="cc"><h3>${esc(c.name)}</h3><span class="meta">${esc(cn(c.city))}${c.note?" · "+esc(c.note):""}</span>
+    <div class="row"><a class="ph" href="tel:${esc(tel)}">${esc(c.phone)}</a><span style="display:flex;gap:8px"><a class="btn pump" target="_blank" rel="noopener" data-pump="${esc(c.id)}" data-city="${esc(c.city)}" href="${esc(pumpLink(c,c.city,"",""))}">${tr("اطلب شفط","Request pump")}</a><button class="btn ghost" data-copy="${esc(c.phone)}">${tr("نسخ","Copy")}</button></span></div></div>`}).join("");
 }
 $("fcity").addEventListener("change",render);
 $("hideDone").addEventListener("change",render);
 
 function renderNear(){
   const c=$("city").value,rows=cos.filter(x=>x.city==c);
-  $("near").innerHTML=rows.length?`<h3>أرقام شفط المياه في ${esc(c)}</h3>`+rows.map(x=>{const tel=String(x.phone||"").replace(/[^\d+]/g,"");return `<a class="nr" href="tel:${esc(tel)}"><div>${esc(x.name)}${x.note?`<span>${esc(x.note)}</span>`:""}</div><b>${esc(x.phone)}</b></a>`}).join(""):`<p class="note">لا توجد أرقام شفط مياه مسجّلة في ${esc(c)} بعد.</p>`;
+  const r=lastRep&&lastRep.city==c?lastRep:{city:c,place:$("place").value.trim(),map:$("map").value.trim()};
+  $("near").innerHTML=rows.length?`<h3>${lastRep&&lastRep.city==c?tr("اطلب شفط لمكان بلاغك","Request pumping for your report"):tr("أرقام شفط المياه في "+esc(c),"Water pumping in "+esc(cn(c)))}</h3>`+rows.map(x=>{const tel=String(x.phone||"").replace(/[^\d+]/g,"");return `<div class="nrw"><a class="nr" href="tel:${esc(tel)}"><div>${esc(x.name)}${x.note?`<span>${esc(x.note)}</span>`:""}</div><b>${esc(x.phone)}</b></a><a class="btn pump" target="_blank" rel="noopener" data-pump="${esc(x.id)}" data-city="${esc(x.city)}" href="${esc(pumpLink(x,r.city,r.place,r.map))}">${tr("اطلب شفط","Request pump")}</a></div>`}).join(""):`<p class="note">${tr(`لا توجد أرقام شفط مياه مسجّلة في ${esc(c)} بعد.`,`No pumping companies listed in ${esc(cn(c))} yet.`)}</p>`;
 }
 $("city").addEventListener("change",()=>{$("ccity").value=$("city").value;renderCos()});
 $("ccity").addEventListener("change",renderCos);
@@ -322,21 +421,46 @@ setInterval(render,60000);
 
 // زر "موقعي الآن": يضع رابط خرائط Google بإحداثيات الهاتف
 $("geo").addEventListener("click",()=>{
-  if(!navigator.geolocation){$("msg").textContent="هاتفك لا يدعم تحديد الموقع.";return}
-  $("msg").textContent="جارٍ تحديد موقعك…";
+  if(!navigator.geolocation){say("msg","هاتفك لا يدعم تحديد الموقع.","Your phone doesn't support location.");return}
+  say("msg","جارٍ تحديد موقعك…","Finding your location…");
   navigator.geolocation.getCurrentPosition(p=>{
-    $("map").value=`https://www.google.com/maps?q=${p.coords.latitude.toFixed(5)},${p.coords.longitude.toFixed(5)}`;
-    $("msg").textContent="تمت إضافة موقعك.";
-  },()=>{$("msg").textContent="لم نتمكن من تحديد موقعك. اسمح للمتصفح بالوصول إلى الموقع."},{enableHighAccuracy:true,timeout:15000});
+    curPos={lat:+p.coords.latitude.toFixed(5),lng:+p.coords.longitude.toFixed(5)};
+    $("map").value=`https://www.google.com/maps?q=${curPos.lat},${curPos.lng}`;
+    say("msg","تمت إضافة موقعك.","Your location was added.");
+  },()=>{say("msg","لم نتمكن من تحديد موقعك. اسمح للمتصفح بالوصول إلى الموقع.","Couldn't get your location. Allow the browser to use location.")},{enableHighAccuracy:true,timeout:15000});
 });
 
-let db,fbApp,photoData="";
+let db,fbApp,photoData="",curPos=null,lastRep=null,aiDepth="";
+$("lvBox").addEventListener("change",()=>{$("dkBox").hidden=document.querySelector("[name=lv]:checked").value!=="drain"});
+const SITE="https://mawasim-ly.netlify.app";
+// ====== فحص الصورة بالذكاء الاصطناعي (اختياري: يعمل فقط إذا وُضع مفتاح Gemini في Netlify) ======
+const AI_D={ankle:["💧 ماء خفيف (أقل من 20 سم تقريباً)","💧 Shallow water (under about 20 cm)"],knee:["🌊 ماء متوسط (لمنتصف إطار السيارة)","🌊 Medium water (up to mid car tyre)"],waist:["⛔ ماء عميق، خطر","⛔ Deep water, dangerous"]};
+const aiTxt=d=>AI_D[d]?tr(...AI_D[d]):"";
+async function checkPhoto(img){
+  aiDepth="";
+  say("aiRes","🤖 جارٍ فحص الصورة بالذكاء الاصطناعي…","🤖 Checking the photo with AI…");
+  try{
+    const r=await fetch("/.netlify/functions/analyze",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({img}),signal:AbortSignal.timeout?AbortSignal.timeout(15000):undefined});
+    if(photoData!==img)return;
+    if(!r.ok)throw 0;
+    const a=await r.json();
+    if(a.unsafe){photoData="";$("photo").value="";$("prev").hidden=true;say("aiRes","","");say("msg","🤖 هذه الصورة غير مناسبة. التقط صورة للطريق.","🤖 This photo isn't suitable. Take a photo of the road.");return}
+    if(!a.road&&!a.water){say("aiRes","🤖 لا يظهر طريق أو ماء بوضوح في الصورة. تقدر تلتقط صورة أوضح.","🤖 No road or water is clearly visible. You can take a clearer photo.");return}
+    if(a.water&&AI_D[a.depth]){aiDepth=a.depth;say("aiRes","🤖 تقدير العمق: "+AI_D[a.depth][0],"🤖 Estimated depth: "+AI_D[a.depth][1]);return}
+    say("aiRes","🤖 لا يظهر ماء واضح في الصورة.","🤖 No clear water in the photo.");
+  }catch(e){if(photoData===img)say("aiRes","","")}
+}
+// رقم ليبي إلى صيغة واتساب الدولية: 0912345678 ← 218912345678
+const waNum=p=>{let d=String(p||"").replace(/\D/g,"");if(d.startsWith("00"))d=d.slice(2);if(d.startsWith("0"))d="218"+d.slice(1);else if(d.length===9)d="218"+d;return d};
+const pumpLink=(c,city,place,map)=>"https://wa.me/"+waNum(c.phone)+"?text="+encodeURIComponent(`السلام عليكم، أحتاج شفط مياه في ${city}${place?" – "+place:""}.${map?"\nالموقع: "+map:""}\n(عن طريق مواسم ${SITE})`);
+const coordsFrom=u=>{const m=String(u||"").match(/[?&]q=(-?\d+\.\d+),\s*(-?\d+\.\d+)/)||String(u||"").match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);return m?{lat:+m[1],lng:+m[2]}:null};
+const inLibya=c=>c&&c.lat>19&&c.lat<34&&c.lng>9&&c.lng<26;
 // الصورة: من الكاميرا مباشرة، وتُصغَّر قبل الإرسال حتى تبقى مجانية
 $("camBtn").addEventListener("click",()=>$("photo").click());
-$("camDel").addEventListener("click",()=>{photoData="";$("photo").value="";$("prev").hidden=true});
+$("camDel").addEventListener("click",()=>{photoData="";aiDepth="";say("aiRes","","");$("photo").value="";$("prev").hidden=true});
 $("photo").addEventListener("change",async()=>{
   const f=$("photo").files&&$("photo").files[0];if(!f)return;
-  $("msg").textContent="جارٍ تجهيز الصورة…";
+  say("msg","جارٍ تجهيز الصورة…","Preparing the photo…");
   try{
     const bmp=await createImageBitmap(f);
     let max=1000,q=0.7,out="";
@@ -349,45 +473,61 @@ $("photo").addEventListener("change",async()=>{
       max=Math.round(max*0.8);q=Math.max(0.45,q-0.08);
     }
     if(out.length>180000||!out.startsWith("data:image/jpeg;base64,"))throw 0;
-    photoData=out;$("prevImg").src=out;$("prev").hidden=false;$("msg").textContent="";
-  }catch(err){photoData="";$("msg").textContent="تعذّر تجهيز الصورة، جرّب مرة أخرى."}
+    photoData=out;$("prevImg").src=out;$("prev").hidden=false;say("msg","","");checkPhoto(out);
+  }catch(err){photoData="";say("msg","تعذّر تجهيز الصورة، جرّب مرة أخرى.","Couldn't prepare the photo, try again.")}
 });
 
-try{fbApp=initializeApp(firebaseConfig);db=getFirestore(fbApp)}catch(e){$("state").textContent="لم تُضبط إعدادات Firebase بعد."}
+try{fbApp=initializeApp(firebaseConfig);db=getFirestore(fbApp)}catch(e){say("state","لم تُضبط إعدادات Firebase بعد.","Firebase is not set up yet.")}
 
 $("f").addEventListener("submit",async e=>{
   e.preventDefault();
   const place=$("place").value.trim(),map=$("map").value.trim();
-  if(!place){$("msg").textContent="اكتب اسم الطريق أو المكان.";$("place").focus();return}
-  if(map&&!map.startsWith("https://")){$("msg").textContent="الرابط يجب أن يبدأ بـ https://";return}
-  try{if(Date.now()-Number(localStorage.getItem("fl_last")||0)<60000){$("msg").textContent="انتظر دقيقة قبل إرسال بلاغ آخر.";return}}catch(err){}
-  const btn=e.submitter;btn.disabled=true;$("msg").textContent="جارٍ الإرسال…";
+  if(!place){say("msg","اكتب اسم الطريق أو المكان.","Enter the road or place name.");$("place").focus();return}
+  if(map&&!map.startsWith("https://")){say("msg","الرابط يجب أن يبدأ بـ https://","The link must start with https://");return}
+  try{if(Date.now()-Number(localStorage.getItem("fl_last")||0)<60000){say("msg","انتظر دقيقة قبل إرسال بلاغ آخر.","Wait a minute before sending another report.");return}}catch(err){}
+  const btn=e.submitter;btn.disabled=true;say("msg","جارٍ الإرسال…","Sending…");
   const city=$("city").value;
   try{
     const level=document.querySelector("[name=lv]:checked").value;
     const ref=doc(collection(db,"reports"));
     const body={city,place,level,note:$("note").value.trim(),map,t:serverTimestamp(),cleared:false};
+    const pos=inLibya(coordsFrom(map))?coordsFrom(map):(inLibya(curPos)?curPos:null);
+    if(pos){body.lat=pos.lat;body.lng=pos.lng}
+    if(level==="drain")body.kind=$("dkind").value;
     if(photoData){
-      const b=writeBatch(db);b.set(ref,{...body,photo:true});b.set(doc(db,"photos",ref.id),{img:photoData,t:serverTimestamp()});await b.commit();
+      const b=writeBatch(db);b.set(ref,aiDepth?{...body,photo:true,ai:aiDepth}:{...body,photo:true});b.set(doc(db,"photos",ref.id),{img:photoData,t:serverTimestamp()});await b.commit();
     }else await setDoc(ref,body);
     if(level=="trapped"||level=="closed")post("notify",{id:ref.id,kind:"new"}).catch(()=>{});
     try{localStorage.setItem("fl_city",city);localStorage.setItem("fl_last",Date.now())}catch(err){}
-    $("msg").textContent="وصل البلاغ، شكراً لك. اتصل بإحدى شركات الشفط بالأسفل.";$("place").value="";$("note").value="";$("map").value="";photoData="";$("photo").value="";$("prev").hidden=true;
-  }catch(err){$("msg").textContent="تعذّر الإرسال، تأكد من الإنترنت وحاول مرة أخرى."}
+    say("msg","وصل البلاغ، شكراً لك. تقدر تطلب شفط من إحدى الشركات بالأسفل.","Report received, thank you. You can request pumping from a company below.");lastRep={city,place,map};curPos=null;renderNear();
+    $("place").value="";$("note").value="";$("map").value="";photoData="";aiDepth="";say("aiRes","","");$("photo").value="";$("prev").hidden=true;
+  }catch(err){say("msg","تعذّر الإرسال، تأكد من الإنترنت وحاول مرة أخرى.","Couldn't send. Check your internet and try again.")}
   btn.disabled=false;
 });
 
-const photoCache={};
+const photoCache={},trans={};
+document.addEventListener("click",e=>{
+  const pr=e.target.closest("a[data-pump]");
+  if(pr&&db){addDoc(collection(db,"requests"),{company:String(pr.dataset.pump).slice(0,40),city:String(pr.dataset.city).slice(0,40),t:serverTimestamp()}).catch(()=>{})}
+});
 document.addEventListener("click",async e=>{
+  const tb=e.target.closest("button[data-tl]");
+  if(tb){
+    const r=reports.find(x=>x.id===tb.dataset.tl);if(!r)return;
+    tb.disabled=true;tb.textContent="🌐 Translating…";
+    try{const a=await post("translate",{place:r.place||"",note:r.note||""});if(!a.place&&!a.note)throw 0;trans[r.id]=a;render()}
+    catch(err){tb.textContent="Translation not available right now"}
+    return;
+  }
   const pb=e.target.closest("button[data-photo]");
   if(pb){
-    const id=pb.dataset.photo,box=pb.parentElement;pb.disabled=true;pb.textContent="جارٍ التحميل…";
+    const id=pb.dataset.photo,box=pb.parentElement;pb.disabled=true;pb.textContent=tr("جارٍ التحميل…","Loading…");
     try{
       if(!photoCache[id]){const d=await getDoc(doc(db,"photos",id));photoCache[id]=d.exists()?String(d.data().img||""):""}
       const src=photoCache[id];
       if(!src.startsWith("data:image/jpeg;base64,"))throw 0;
-      const img=new Image();img.alt="صورة من مكان البلاغ";img.src=src;box.replaceChildren(img);
-    }catch(err){pb.disabled=false;pb.textContent="الصورة غير متاحة"}
+      const img=new Image();img.alt=tr("صورة من مكان البلاغ","Photo from the report location");img.src=src;box.replaceChildren(img);
+    }catch(err){pb.disabled=false;pb.textContent=tr("الصورة غير متاحة","Photo unavailable")}
     return;
   }
   const b=e.target.closest("button[data-act]");
@@ -402,23 +542,22 @@ document.addEventListener("click",async e=>{
       }
       else if(act=="reopen"){await updateDoc(ref,{cleared:false,opens:0,ct:serverTimestamp()})}
       render();
-    }catch(err){b.disabled=false;$("state").textContent="تعذّر تحديث البلاغ، حاول مرة أخرى."}
+    }catch(err){b.disabled=false;say("state","تعذّر تحديث البلاغ، حاول مرة أخرى.","Couldn't update the report, try again.")}
     return}
   const cp=e.target.closest("[data-copy]");
-  if(cp){try{await navigator.clipboard.writeText(cp.dataset.copy);cp.textContent="تم النسخ"}catch(err){cp.textContent="انسخه يدوياً"}}
+  if(cp){try{await navigator.clipboard.writeText(cp.dataset.copy);cp.textContent=tr("تم النسخ","Copied")}catch(err){cp.textContent=tr("انسخه يدوياً","Copy it manually")}}
 });
 
 // ====== إشعارات المدينة ======
 async function post(fn,body){const r=await fetch("/.netlify/functions/"+fn,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});if(!r.ok)throw "server";return r.json()}
 const NK="fl_notify";let nsub=null;
 try{nsub=JSON.parse(localStorage.getItem(NK)||"null")}catch(e){}
-$("ncity").innerHTML=opts(CITIES.filter(c=>c!=="مدينة أخرى"));
 $("ncity").value=nsub?nsub.city:($("city").value=="مدينة أخرى"?"مصراتة":$("city").value);
 const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 const standalone=(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true;
 function nui(){
-  if(nsub){$("nbtn").textContent=$("ncity").value===nsub.city?"أوقف الإشعارات":"انقل الإشعارات لهذه المدينة";$("nstate").textContent=`الإشعارات مفعّلة لمدينة ${nsub.city}.`}
-  else{$("nbtn").textContent="فعّل الإشعارات";$("nstate").textContent="يصلك إشعار على هاتفك عند إغلاق طريق، أو وجود عالقين، أو فتح طريق في مدينتك."}
+  if(nsub){$("nbtn").textContent=$("ncity").value===nsub.city?tr("أوقف الإشعارات","Turn off alerts"):tr("انقل الإشعارات لهذه المدينة","Move alerts to this city");say("nstate",`الإشعارات مفعّلة لمدينة ${nsub.city}.`,`Alerts are on for ${CITY_EN[nsub.city]||nsub.city}.`)}
+  else{$("nbtn").textContent=tr("فعّل الإشعارات","Turn on alerts");say("nstate","يصلك إشعار على هاتفك عند إغلاق طريق، أو وجود عالقين، أو فتح طريق في مدينتك.","Get an alert on your phone when a road closes, people are stuck, or a road reopens in your city.")}
 }
 $("ncity").addEventListener("change",nui);nui();
 // عندما يكون مواسم مفتوحاً، لا يُظهر المتصفح الإشعار وحده، فنُظهره نحن
@@ -431,7 +570,7 @@ async function foreground(){
       const n=m.notification||{};
       try{const reg=await navigator.serviceWorker.getRegistration("/firebase-messaging-sw.js");
         if(reg&&Notification.permission==="granted")reg.showNotification(n.title||"مواسم",{body:n.body||"",icon:"/logo-192.png",dir:"rtl",lang:"ar",tag:"fg-"+Date.now()});}catch(e){}
-      $("state").textContent=(n.title||"")+(n.body?": "+n.body.split("\n")[0]:"");
+      {const x=(n.title||"")+(n.body?": "+n.body.split("\n")[0]:"");say("state",x,x)}
     });
   }catch(e){}
 }
@@ -445,26 +584,66 @@ async function deviceToken(){
 }
 $("nbtn").addEventListener("click",async()=>{
   const city=$("ncity").value,btn=$("nbtn");
-  if(isIOS&&!standalone){$("nstate").textContent="على آيفون: أضف مواسم إلى الشاشة الرئيسية أولاً (الخطوات في أسفل الصفحة)، ثم افتحه من أيقونته وفعّل الإشعارات.";document.getElementById("install").scrollIntoView({behavior:"smooth"});return}
-  btn.disabled=true;$("nstate").textContent="جارٍ التفعيل…";
+  if(isIOS&&!standalone){say("nstate","على آيفون: أضف مواسم إلى الشاشة الرئيسية أولاً (الخطوات في أسفل الصفحة)، ثم افتحه من أيقونته وفعّل الإشعارات.","On iPhone: add Mawasim to your home screen first (steps at the bottom of the page), then open it from its icon and turn on alerts.");document.getElementById("install").scrollIntoView({behavior:"smooth"});return}
+  btn.disabled=true;say("nstate","جارٍ التفعيل…","Turning on…");
   try{
     if(nsub&&city===nsub.city){await post("subscribe",{token:nsub.token,old:nsub.city});nsub=null;try{localStorage.removeItem(NK)}catch(e){}}
     else{const token=await deviceToken();await post("subscribe",{token,city,old:nsub?nsub.city:""});nsub={token,city};try{localStorage.setItem(NK,JSON.stringify(nsub))}catch(e){}}
     foreground();
     nui();
   }catch(e){
-    $("nstate").textContent=e==="denied"?"لم تسمح بالإشعارات. اسمح بها من إعدادات المتصفح ثم حاول مجدداً.":e==="unsupported"?"هذا المتصفح لا يدعم الإشعارات. استخدم Chrome على أندرويد، أو أضف مواسم للشاشة الرئيسية على آيفون.":"تعذّر التفعيل، حاول مرة أخرى بعد قليل.";
+    say("nstate",e==="denied"?"لم تسمح بالإشعارات. اسمح بها من إعدادات المتصفح ثم حاول مجدداً.":e==="unsupported"?"هذا المتصفح لا يدعم الإشعارات. استخدم Chrome على أندرويد، أو أضف مواسم للشاشة الرئيسية على آيفون.":"تعذّر التفعيل، حاول مرة أخرى بعد قليل.",
+      e==="denied"?"You didn't allow notifications. Allow them in your browser settings and try again.":e==="unsupported"?"This browser doesn't support notifications. Use Chrome on Android, or add Mawasim to your home screen on iPhone.":"Couldn't turn on alerts, try again shortly.");
   }
   btn.disabled=false;
 });
 
+// ====== خريطة النقاط السوداء (تُحمَّل فقط عند الطلب) ======
+const loadCss=h=>new Promise(r=>{const l=document.createElement("link");l.rel="stylesheet";l.href=h;l.onload=r;l.onerror=r;document.head.appendChild(l)});
+const loadJs=h=>new Promise((r,j)=>{const x=document.createElement("script");x.src=h;x.onload=r;x.onerror=j;document.head.appendChild(x)});
+const CENTER={"مصراتة":[32.3754,15.0925],"طرابلس":[32.8872,13.1913],"بنغازي":[32.1167,20.0667],"الخمس":[32.6486,14.2619],"زليتن":[32.4674,14.5687],"سرت":[31.2089,16.5887],"الزاوية":[32.7571,12.7276],"صبراتة":[32.7933,12.4885],"ترهونة":[32.4350,13.6332],"بني وليد":[31.7566,13.9942],"غريان":[32.1722,13.0203],"درنة":[32.7648,22.6392],"البيضاء":[32.7627,21.7551],"طبرق":[32.0836,23.9764],"المرج":[32.4920,20.8344],"أجدابيا":[30.7555,20.2263],"سبها":[27.0377,14.4283],"زوارة":[32.9312,12.0820]};
+let lmap=null,lyr=null,lastSt=null;
+function drawSpots(){
+  if(!lmap)return;lyr.clearLayers();const st=lastSt;
+  const pop=(a,b)=>{const d=document.createElement("div");const t=document.createElement("b");t.textContent=a;d.appendChild(t);if(b){d.appendChild(document.createElement("br"));d.appendChild(document.createTextNode(b))}return d};
+  const spots=st&&Array.isArray(st.spots)?st.spots:[];
+  spots.forEach(p=>{if(!inLibya(p))return;const n=Number(p.n)||1,c=cn(String(p.city||""));L.circleMarker([p.lat,p.lng],{radius:7+Math.min(n,10)*1.6,color:"#d93b3b",weight:2,fillColor:"#d93b3b",fillOpacity:.3}).addTo(lyr).bindPopup(pop(String(p.place||tr("نقطة غرق","Flood spot")),tr(`تكرر الغرق ${n} ${n>2&&n<11?"مرات":"مرة"} · ${c}`,`Flooded ${n} ${n===1?"time":"times"} · ${c}`)))});
+  const drains=st&&Array.isArray(st.drains)?st.drains:[];
+  drains.forEach(p=>{if(!inLibya(p))return;L.circleMarker([p.lat,p.lng],{radius:8,color:"#fff",weight:2,fillColor:"#6b4fc9",fillOpacity:.9}).addTo(lyr).bindPopup(pop(String(p.place||lt("drain")),`${DK[p.kind]?dk(p.kind):lt("drain")} · ${cn(String(p.city||""))}`))});
+  // بلاغات آخر 24 ساعة التي فيها موقع
+  reports.filter(r=>!r.cleared&&inLibya(r)).forEach(r=>{L.circleMarker([r.lat,r.lng],{radius:7,color:"#fff",weight:2,fillColor:r.level==="drain"?"#6b4fc9":"#f26b1d",fillOpacity:1}).addTo(lyr).bindPopup(pop(String(r.place||""),`${lt(r.level)} · ${ago(r.t)}`))});
+  const top=st&&Array.isArray(st.top)?st.top:[];
+  $("topSpots").innerHTML=top.slice(0,10).map(t=>`<li><b>${esc(t.place)}</b> <span>· ${esc(cn(String(t.city||"")))} · ${Number(t.n)||0} ${tr("بلاغات","reports")}</span></li>`).join("");
+  if(spots.length||top.length)say("spotsNote","أكثر الأماكن تكراراً للغرق:","Places that flood most often:");
+  else say("spotsNote","تظهر النقاط السوداء هنا بعد أن تتجمع بلاغات كافية. البلاغات التي فيها «موقعي الآن» تظهر على الخريطة.","Black spots appear here once enough reports come in. Reports sent with “My location” show on the map.");
+}
+$("mapBtn").addEventListener("click",async()=>{
+  const btn=$("mapBtn");btn.disabled=true;btn.textContent=tr("جارٍ تحميل الخريطة…","Loading the map…");
+  try{
+    await loadCss("https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css");
+    if(!window.L)await loadJs("https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js");
+    $("mapBox").hidden=false;btn.hidden=true;
+    const city=$("fcity").value||$("city").value||"مصراتة";
+    if(!lmap){
+      lmap=L.map("lmap").setView(CENTER[city]||CENTER["مصراتة"],12);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:"© OpenStreetMap"}).addTo(lmap);
+      lyr=L.layerGroup().addTo(lmap);
+    }
+    // النقاط السوداء: مستند واحد يجهّزه المسؤول من صفحة الإدارة
+    try{const d=await getDoc(doc(db,"stats","blackspots"));lastSt=d.exists()?d.data():null}catch(err){}
+    drawSpots();
+    setTimeout(()=>lmap.invalidateSize(),200);
+  }catch(err){btn.disabled=false;btn.hidden=false;btn.textContent=tr("تعذّر تحميل الخريطة، حاول مجدداً","Couldn't load the map, try again")}
+});
+$("fcity").addEventListener("change",()=>{if(lmap){const c=CENTER[$("fcity").value];if(c)lmap.setView(c,12)}});
+
 if(db){
-  const timer=setTimeout(()=>{$("state").textContent="لا يمكن الوصول إلى البلاغات الآن، تأكد من الإنترنت."},10000);
+  const timer=setTimeout(()=>{say("state","لا يمكن الوصول إلى البلاغات الآن، تأكد من الإنترنت.","Can't reach the reports right now, check your internet.")},10000);
   onSnapshot(query(collection(db,"reports"),where("t",">",Timestamp.fromMillis(Date.now()-DAY)),orderBy("t","desc"),limit(300)),s=>{
     clearTimeout(timer);
     reports=s.docs.map(d=>({id:d.id,...d.data({serverTimestamps:"estimate"})}));
-    $("state").textContent="تتحدّث القائمة تلقائياً عند وصول بلاغ جديد.";render();
-  },()=>{clearTimeout(timer);$("state").textContent="تعذّر تحميل البلاغات."});
+    say("state","تتحدّث القائمة تلقائياً عند وصول بلاغ جديد.","The list updates by itself when a new report arrives.");render();
+  },()=>{clearTimeout(timer);say("state","تعذّر تحميل البلاغات.","Couldn't load the reports.")});
   onSnapshot(query(collection(db,"companies"),orderBy("city"),limit(300)),s=>{cos=s.docs.map(d=>({id:d.id,...d.data()}));renderCos()},()=>{});
 }
 render();renderCos();
@@ -475,6 +654,25 @@ let dp=null;const ib=document.getElementById("instBtn");
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();dp=e;ib.hidden=false});
 ib.addEventListener("click",async()=>{if(!dp)return;dp.prompt();try{await dp.userChoice}catch(err){}dp=null;ib.hidden=true});
 if(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)document.getElementById("install").hidden=true;}
+
+// ====== التبويبات السفلية: الرئيسية / الخريطة ======
+function setTab(t){
+  const m=t==="map";document.body.classList.toggle("mapmode",m);
+  if(m){$("tabMap").setAttribute("aria-current","page");$("tabHome").removeAttribute("aria-current")}
+  else{$("tabHome").setAttribute("aria-current","page");$("tabMap").removeAttribute("aria-current")}
+  window.scrollTo(0,0);
+  if(m){if(!lmap){if(!$("mapBtn").disabled)$("mapBtn").click()}else setTimeout(()=>lmap.invalidateSize(),100)}
+}
+$("tabHome").addEventListener("click",()=>{if(location.hash==="#map")history.pushState(null,"",location.pathname+location.search);setTab("home")});
+$("tabMap").addEventListener("click",()=>{if(location.hash!=="#map")history.pushState(null,"","#map");setTab("map")});
+window.addEventListener("popstate",()=>setTab(location.hash==="#map"?"map":"home"));
+if(location.hash==="#map")setTab("map");
+
+// زر تبديل اللغة
+$("langBtn").addEventListener("click",()=>{
+  lang=lang==="en"?"ar":"en";try{localStorage.setItem("fl_lang",lang)}catch(e){}
+  buildSelects();buildLv();applyLang();nui();render();renderCos();drawSpots();
+});
 </script>
 </body>
 </html>
