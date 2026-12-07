@@ -206,7 +206,7 @@ ol.steps{padding-inline-start:20px;display:grid;gap:var(--s2);margin:var(--s3) 0
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, addDoc, doc, getDoc, deleteDoc, updateDoc, onSnapshot, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, addDoc, doc, getDoc, deleteDoc, writeBatch, updateDoc, onSnapshot, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const app=initializeApp({
   apiKey: "AIzaSyCTrqRb-yvxlKEbJHjffo6IXPLf__jE088",
@@ -248,7 +248,7 @@ onAuthStateChanged(auth,async user=>{
   },()=>{$("cos").innerHTML=`<div class="empty">تعذّر التحميل.</div>`}));
   unsub.push(onSnapshot(query(collection(db,"reports"),orderBy("t","desc"),limit(200)),s=>{
     const rows=s.docs.map(d=>({id:d.id,...d.data()}));
-    $("reps").innerHTML=rows.length?rows.map(r=>`<div class="item"><div><b>${esc(r.place)}</b><div class="meta"><span>${r.cleared?"فُتح":esc(LV[r.level]||"")}</span><span>${esc(r.city)}</span><span>${esc(when(r.t))}</span><span>تأكيدات: ${Number(r.confirms)||0}</span></div>${r.note?`<p class="note">${esc(r.note)}</p>`:""}</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" data-tog="${esc(r.id)}" data-c="${r.cleared?0:1}">${r.cleared?"اجعله مغلقاً":"اجعله مفتوحاً"}</button><button class="btn ghost danger" data-del="reports/${esc(r.id)}">حذف</button></div></div>`).join(""):`<div class="empty">لا توجد بلاغات.</div>`;
+    $("reps").innerHTML=rows.length?rows.map(r=>`<div class="item"><div><b>${esc(r.place)}</b><div class="meta"><span>${r.cleared?"فُتح":esc(LV[r.level]||"")}</span><span>${esc(r.city)}</span><span>${esc(when(r.t))}</span><span>تأكيدات: ${Number(r.confirms)||0}</span></div>${r.note?`<p class="note">${esc(r.note)}</p>`:""}${r.photo?`<div id="ap-${esc(r.id)}"><button class="btn ghost" data-aphoto="${esc(r.id)}" style="margin-top:8px">📷 عرض الصورة</button></div>`:""}</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" data-tog="${esc(r.id)}" data-c="${r.cleared?0:1}">${r.cleared?"اجعله مغلقاً":"اجعله مفتوحاً"}</button><button class="btn ghost danger" data-del="reports/${esc(r.id)}" data-ph="${r.photo?1:0}">حذف</button></div></div>`).join(""):`<div class="empty">لا توجد بلاغات.</div>`;
   },()=>{$("reps").innerHTML=`<div class="empty">تعذّر التحميل.</div>`}));
 });
 
@@ -267,9 +267,14 @@ document.addEventListener("click",async e=>{
   if(d){
     if(d.dataset.armed!=="1"){d.dataset.armed="1";d.textContent="اضغطي مرة ثانية للتأكيد";setTimeout(()=>{if(d.isConnected){d.dataset.armed="";d.textContent="حذف"}},4000);return}
     d.disabled=true;const [c,id]=d.dataset.del.split("/");
-    try{await deleteDoc(doc(db,c,id))}catch(err){d.disabled=false;d.textContent="تعذّر الحذف"}
+    try{
+      if(c==="reports"&&d.dataset.ph==="1"){const b=writeBatch(db);b.delete(doc(db,"reports",id));b.delete(doc(db,"photos",id));await b.commit()}
+      else await deleteDoc(doc(db,c,id));
+    }catch(err){d.disabled=false;d.textContent="تعذّر الحذف"}
     return;
   }
+  const ap=e.target.closest("[data-aphoto]");
+  if(ap){ap.disabled=true;try{const d=await getDoc(doc(db,"photos",ap.dataset.aphoto));const src=d.exists()?String(d.data().img||""):"";if(!src.startsWith("data:image/jpeg;base64,"))throw 0;const img=new Image();img.src=src;img.style.cssText="display:block;max-width:320px;width:100%;border-radius:10px;margin-top:8px";ap.parentElement.replaceChildren(img)}catch(err){ap.textContent="الصورة غير متاحة"}return}
   const t=e.target.closest("[data-tog]");
   if(t){t.disabled=true;try{await updateDoc(doc(db,"reports",t.dataset.tog),{cleared:t.dataset.c==="1"})}catch(err){t.disabled=false;t.textContent="تعذّر"}}
 });

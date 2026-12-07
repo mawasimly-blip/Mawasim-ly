@@ -140,6 +140,13 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:.8}
 .wait{font-size:13px;color:var(--mute)}
 .bb{display:flex;flex-wrap:wrap;gap:var(--s2);margin-inline-start:auto}
 .acts .btn{margin-inline-start:0}
+
+/* الصورة */
+.cam{display:flex;flex-wrap:wrap;gap:var(--s2);align-items:center}
+.prev{display:flex;gap:var(--s2);align-items:center}
+.prev img{width:88px;height:66px;object-fit:cover;border-radius:var(--r2);border:1px solid var(--line)}
+.rphoto{margin-top:var(--s2)}
+.rphoto img{display:block;width:100%;max-width:420px;border-radius:var(--r2);border:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -172,6 +179,13 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:.8}
     <textarea id="note" maxlength="300" placeholder="ارتفاع المياه، سيارات عالقة، طريق بديل…"></textarea>
     <label for="map">الموقع على الخريطة (اختياري)</label>
     <div class="geo"><input id="map" type="url" inputmode="url" maxlength="400" placeholder="https://maps.app.goo.gl/…"><button class="btn ghost" type="button" id="geo">موقعي الآن</button></div>
+    <label>صورة من المكان (اختياري)</label>
+    <div class="cam">
+      <input id="photo" type="file" accept="image/*" capture="environment" hidden>
+      <button class="btn ghost" type="button" id="camBtn">📷 التقط صورة الآن</button>
+      <div class="prev" id="prev" hidden><img id="prevImg" alt="الصورة المرفقة"><button class="btn ghost" type="button" id="camDel">إزالة</button></div>
+    </div>
+    <p class="note" style="margin-top:6px">ركّز في الصورة على الطريق والماء.</p>
     <button class="btn full" type="submit">أرسل البلاغ</button>
     <p class="msg" id="msg" role="status"></p>
     <div class="near" id="near" aria-live="polite"></div>
@@ -238,8 +252,8 @@ const firebaseConfig = {
 // =====================================================================
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getMessaging, getToken, isSupported } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js";
-import { getFirestore, collection, addDoc, doc, updateDoc, onSnapshot, query, orderBy, limit, serverTimestamp, increment } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getMessaging, getToken, isSupported, onMessage } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js";
+import { getFirestore, collection, addDoc, doc, getDoc, setDoc, updateDoc, onSnapshot, query, where, orderBy, limit, serverTimestamp, increment, writeBatch, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const CITIES=["مصراتة","طرابلس","بنغازي","الخمس","زليتن","سرت","الزاوية","صبراتة","ترهونة","بني وليد","غريان","درنة","البيضاء","طبرق","المرج","أجدابيا","سبها","زوارة","مدينة أخرى"];
 const LV={trapped:{t:"أشخاص أو سيارات عالقة",c:"#d93b3b"},closed:{t:"الطريق مغلق",c:"#ff7a1a"},deep:{t:"مياه عميقة، خطر",c:"#c9a400"},caution:{t:"يمكن المرور بحذر",c:"#2f8fc9"}};
@@ -283,6 +297,7 @@ function render(){
       <h3>${esc(r.place)}</h3>
       <div class="meta"><span class="tag">${r.cleared?"فُتح الطريق":v.t}</span><span>${esc(r.city)}</span><span>${ago(r.t)}</span>${cfTxt}</div>
       ${r.note?`<p>${esc(r.note)}</p>`:""}${opTxt}
+      ${r.photo?`<div class="rphoto" id="ph-${id}"><button class="btn ghost" data-photo="${id}">📷 عرض الصورة</button></div>`:""}
       <div class="acts">${map}<span class="bb">${btns}</span></div>
     </article>`}).join("");
 }
@@ -315,7 +330,29 @@ $("geo").addEventListener("click",()=>{
   },()=>{$("msg").textContent="لم نتمكن من تحديد موقعك. اسمح للمتصفح بالوصول إلى الموقع."},{enableHighAccuracy:true,timeout:15000});
 });
 
-let db,fbApp;
+let db,fbApp,photoData="";
+// الصورة: من الكاميرا مباشرة، وتُصغَّر قبل الإرسال حتى تبقى مجانية
+$("camBtn").addEventListener("click",()=>$("photo").click());
+$("camDel").addEventListener("click",()=>{photoData="";$("photo").value="";$("prev").hidden=true});
+$("photo").addEventListener("change",async()=>{
+  const f=$("photo").files&&$("photo").files[0];if(!f)return;
+  $("msg").textContent="جارٍ تجهيز الصورة…";
+  try{
+    const bmp=await createImageBitmap(f);
+    let max=1000,q=0.7,out="";
+    for(let i=0;i<6;i++){
+      const k=Math.min(1,max/Math.max(bmp.width,bmp.height));
+      const c=document.createElement("canvas");c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);
+      c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
+      out=c.toDataURL("image/jpeg",q);
+      if(out.length<=180000)break;
+      max=Math.round(max*0.8);q=Math.max(0.45,q-0.08);
+    }
+    if(out.length>180000||!out.startsWith("data:image/jpeg;base64,"))throw 0;
+    photoData=out;$("prevImg").src=out;$("prev").hidden=false;$("msg").textContent="";
+  }catch(err){photoData="";$("msg").textContent="تعذّر تجهيز الصورة، جرّب مرة أخرى."}
+});
+
 try{fbApp=initializeApp(firebaseConfig);db=getFirestore(fbApp)}catch(e){$("state").textContent="لم تُضبط إعدادات Firebase بعد."}
 
 $("f").addEventListener("submit",async e=>{
@@ -328,15 +365,31 @@ $("f").addEventListener("submit",async e=>{
   const city=$("city").value;
   try{
     const level=document.querySelector("[name=lv]:checked").value;
-    const ref=await addDoc(collection(db,"reports"),{city,place,level,note:$("note").value.trim(),map,t:serverTimestamp(),cleared:false});
+    const ref=doc(collection(db,"reports"));
+    const body={city,place,level,note:$("note").value.trim(),map,t:serverTimestamp(),cleared:false};
+    if(photoData){
+      const b=writeBatch(db);b.set(ref,{...body,photo:true});b.set(doc(db,"photos",ref.id),{img:photoData,t:serverTimestamp()});await b.commit();
+    }else await setDoc(ref,body);
     if(level=="trapped"||level=="closed")post("notify",{id:ref.id,kind:"new"}).catch(()=>{});
     try{localStorage.setItem("fl_city",city);localStorage.setItem("fl_last",Date.now())}catch(err){}
-    $("msg").textContent="وصل البلاغ، شكراً لك. اتصل بإحدى شركات الشفط بالأسفل.";$("place").value="";$("note").value="";$("map").value="";
+    $("msg").textContent="وصل البلاغ، شكراً لك. اتصل بإحدى شركات الشفط بالأسفل.";$("place").value="";$("note").value="";$("map").value="";photoData="";$("photo").value="";$("prev").hidden=true;
   }catch(err){$("msg").textContent="تعذّر الإرسال، تأكد من الإنترنت وحاول مرة أخرى."}
   btn.disabled=false;
 });
 
+const photoCache={};
 document.addEventListener("click",async e=>{
+  const pb=e.target.closest("button[data-photo]");
+  if(pb){
+    const id=pb.dataset.photo,box=pb.parentElement;pb.disabled=true;pb.textContent="جارٍ التحميل…";
+    try{
+      if(!photoCache[id]){const d=await getDoc(doc(db,"photos",id));photoCache[id]=d.exists()?String(d.data().img||""):""}
+      const src=photoCache[id];
+      if(!src.startsWith("data:image/jpeg;base64,"))throw 0;
+      const img=new Image();img.alt="صورة من مكان البلاغ";img.src=src;box.replaceChildren(img);
+    }catch(err){pb.disabled=false;pb.textContent="الصورة غير متاحة"}
+    return;
+  }
   const b=e.target.closest("button[data-act]");
   if(b){
     const id=b.dataset.id,act=b.dataset.act,n=Number(b.dataset.n)||0,ref=doc(db,"reports",id);b.disabled=true;
@@ -368,6 +421,21 @@ function nui(){
   else{$("nbtn").textContent="فعّل الإشعارات";$("nstate").textContent="يصلك إشعار على هاتفك عند إغلاق طريق، أو وجود عالقين، أو فتح طريق في مدينتك."}
 }
 $("ncity").addEventListener("change",nui);nui();
+// عندما يكون مواسم مفتوحاً، لا يُظهر المتصفح الإشعار وحده، فنُظهره نحن
+let fgOn=false;
+async function foreground(){
+  try{
+    if(fgOn||!nsub||!(await isSupported()))return;
+    fgOn=true;
+    onMessage(getMessaging(fbApp),async m=>{
+      const n=m.notification||{};
+      try{const reg=await navigator.serviceWorker.getRegistration("/firebase-messaging-sw.js");
+        if(reg&&Notification.permission==="granted")reg.showNotification(n.title||"مواسم",{body:n.body||"",icon:"/logo-192.png",dir:"rtl",lang:"ar",tag:"fg-"+Date.now()});}catch(e){}
+      $("state").textContent=(n.title||"")+(n.body?": "+n.body.split("\n")[0]:"");
+    });
+  }catch(e){}
+}
+if(fbApp)foreground();
 async function deviceToken(){
   if(!("serviceWorker" in navigator)||!("Notification" in window)||!(await isSupported()))throw "unsupported";
   const perm=await Notification.requestPermission();if(perm!=="granted")throw "denied";
@@ -382,6 +450,7 @@ $("nbtn").addEventListener("click",async()=>{
   try{
     if(nsub&&city===nsub.city){await post("subscribe",{token:nsub.token,old:nsub.city});nsub=null;try{localStorage.removeItem(NK)}catch(e){}}
     else{const token=await deviceToken();await post("subscribe",{token,city,old:nsub?nsub.city:""});nsub={token,city};try{localStorage.setItem(NK,JSON.stringify(nsub))}catch(e){}}
+    foreground();
     nui();
   }catch(e){
     $("nstate").textContent=e==="denied"?"لم تسمح بالإشعارات. اسمح بها من إعدادات المتصفح ثم حاول مجدداً.":e==="unsupported"?"هذا المتصفح لا يدعم الإشعارات. استخدم Chrome على أندرويد، أو أضف مواسم للشاشة الرئيسية على آيفون.":"تعذّر التفعيل، حاول مرة أخرى بعد قليل.";
@@ -391,7 +460,7 @@ $("nbtn").addEventListener("click",async()=>{
 
 if(db){
   const timer=setTimeout(()=>{$("state").textContent="لا يمكن الوصول إلى البلاغات الآن، تأكد من الإنترنت."},10000);
-  onSnapshot(query(collection(db,"reports"),orderBy("t","desc"),limit(300)),s=>{
+  onSnapshot(query(collection(db,"reports"),where("t",">",Timestamp.fromMillis(Date.now()-DAY)),orderBy("t","desc"),limit(300)),s=>{
     clearTimeout(timer);
     reports=s.docs.map(d=>({id:d.id,...d.data({serverTimestamps:"estimate"})}));
     $("state").textContent="تتحدّث القائمة تلقائياً عند وصول بلاغ جديد.";render();
