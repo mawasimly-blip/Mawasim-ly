@@ -22,6 +22,44 @@ const SCHEMA = {
   required: ["road", "water", "depth", "unsafe"],
 };
 
+
+// يجرّب النموذج المختار، وإذا كان مزدحماً (503) أو غير متاح يجرّب نماذج احتياطية تلقائياً.
+// Netlify يوقف الدالة بعد 10 ثوانٍ تقريباً، لذلك كل المحاولات داخل 9 ثوانٍ.
+async function gemini(key, body) {
+  const models = [...new Set([process.env.GEMINI_MODEL, "gemini-flash-latest", "gemini-flash-lite-latest"].filter(Boolean))];
+  const end = Date.now() + 9000;
+  let last = "";
+  for (const model of models) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const left = end - Date.now();
+      if (left < 1500) return { error: last || "timeout" };
+      try {
+        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-goog-api-key": key },
+          body: JSON.stringify(body),
+          signal: AbortSignal.timeout(left - 500),
+        });
+        if (r.ok) {
+          const out = await r.json();
+          const text = out?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (text) return { text, model };
+          last = "empty"; break;
+        }
+        last = `${model} ${r.status}`;
+        console.error("gemini", model, r.status, (await r.text()).slice(0, 200));
+        if (r.status === 503 && attempt === 0) { await new Promise((ok) => setTimeout(ok, 700)); continue; }
+        break; // 503 مرة ثانية، 429، 404 ← نجرّب النموذج التالي
+      } catch (e) {
+        last = `${model} ${e.name || "error"}`;
+        console.error("gemini", model, e.name || e);
+        break;
+      }
+    }
+  }
+  return { error: last || "ai" };
+}
+
 export default async (req) => {
   if (req.method !== "POST") return json({ error: "method" }, 405);
   const key = process.env.GEMINI_API_KEY;
@@ -32,20 +70,13 @@ export default async (req) => {
   const pre = "data:image/jpeg;base64,";
   if (typeof img !== "string" || !img.startsWith(pre) || img.length > 200000) return json({ error: "img" }, 400);
 
-  const model = process.env.GEMINI_MODEL || "gemini-flash-latest";
   try {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({
-        contents: [{ parts: [{ inline_data: { mime_type: "image/jpeg", data: img.slice(pre.length) } }, { text: PROMPT }] }],
-        generationConfig: { responseMimeType: "application/json", responseSchema: SCHEMA, temperature: 0 },
-      }),
-      signal: AbortSignal.timeout(12000),
+    const g = await gemini(key, {
+      contents: [{ parts: [{ inline_data: { mime_type: "image/jpeg", data: img.slice(pre.length) } }, { text: PROMPT }] }],
+      generationConfig: { responseMimeType: "application/json", responseSchema: SCHEMA, temperature: 0 },
     });
-    if (!r.ok) { console.error("gemini", r.status, (await r.text()).slice(0, 300)); return json({ error: "ai" }, 502); }
-    const out = await r.json();
-    const a = JSON.parse(out?.candidates?.[0]?.content?.parts?.[0]?.text || "{}");
+    if (!g.text) return json({ error: "ai" }, 502);
+    const a = JSON.parse(g.text);
     const depth = ["none", "ankle", "knee", "waist"].includes(a.depth) ? a.depth : "none";
     return json({ road: !!a.road, water: !!a.water, depth: a.water ? depth : "none", unsafe: !!a.unsafe });
   } catch (e) {
