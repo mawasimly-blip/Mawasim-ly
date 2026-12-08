@@ -38,7 +38,7 @@ async function gemini(key, body) {
           method: "POST",
           headers: { "content-type": "application/json", "x-goog-api-key": key },
           body: JSON.stringify(body),
-          signal: AbortSignal.timeout(left - 500),
+          signal: AbortSignal.timeout(Math.min(left - 500, 4500)), // لا ننتظر نموذجاً بطيئاً أكثر من 4.5 ثانية حتى يبقى وقت للاحتياطي
         });
         if (r.ok) {
           const out = await r.json();
@@ -48,7 +48,7 @@ async function gemini(key, body) {
         }
         last = `${model} ${r.status}`;
         console.error("gemini", model, r.status, (await r.text()).slice(0, 200));
-        if (r.status === 503 && attempt === 0) { await new Promise((ok) => setTimeout(ok, 700)); continue; }
+        if (r.status === 503 && attempt === 0 && model === models[models.length - 1]) { await new Promise((ok) => setTimeout(ok, 700)); continue; } // المزدحم: ننتقل فوراً للنموذج التالي
         break; // 503 مرة ثانية، 429، 404 ← نجرّب النموذج التالي
       } catch (e) {
         last = `${model} ${e.name || "error"}`;
