@@ -147,6 +147,13 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:.8}
 .prev img{width:88px;height:66px;object-fit:cover;border-radius:var(--r2);border:1px solid var(--line)}
 .rphoto{margin-top:var(--s2)}
 .ai:empty{display:none}
+.pin{background:none!important;border:0!important}
+.pin svg{display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+.pin b{position:absolute;top:5px;left:0;width:34px;text-align:center;font-size:15px;line-height:22px}
+.spotb{background:none!important;border:0!important}
+.spotb span{display:flex;align-items:center;justify-content:center;min-width:30px;height:30px;padding:0 6px;border-radius:15px;background:#b3261e;color:#fff;font:800 14px/1 Cairo,system-ui,sans-serif;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.mlegend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:var(--s3);font-size:13px;color:var(--mute)}
+.mlegend span{display:inline-flex;align-items:center;gap:4px}
 .paynote{margin-top:var(--s2);padding:var(--s2) var(--s3);border-radius:var(--r2);background:color-mix(in srgb,#f2b01d 16%,transparent);border:1px solid color-mix(in srgb,#f2b01d 45%,transparent);font-size:13px;line-height:1.6}
 /* شريط التبويبات السفلي */
 body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
@@ -247,7 +254,7 @@ body.mapmode #lmap{height:calc(100dvh - 64px - env(safe-area-inset-bottom) - 190
   <button class="btn" id="mapBtn" type="button" data-i18n="mapBtn">اعرض الخريطة</button>
   <div id="mapBox" hidden>
     <div id="lmap"></div>
-    <div class="legend"><span><i style="background:#d93b3b"></i><span data-i18n="lg1">نقطة سوداء (كلما كبرت تكرر الغرق أكثر)</span></span><span><i style="background:#f26b1d"></i><span data-i18n="lg2">بلاغ اليوم</span></span><span><i style="background:#6b4fc9"></i><span data-i18n="lg3">مشكلة تصريف</span></span></div>
+    <div class="mlegend" id="mlegend"></div>
     <p class="note" id="spotsNote"></p>
     <ol class="tops" id="topSpots"></ol>
   </div>
@@ -629,18 +636,32 @@ const loadCss=h=>new Promise(r=>{const l=document.createElement("link");l.rel="s
 const loadJs=h=>new Promise((r,j)=>{const x=document.createElement("script");x.src=h;x.onload=r;x.onerror=j;document.head.appendChild(x)});
 const CENTER={"مصراتة":[32.3754,15.0925],"طرابلس":[32.8872,13.1913],"بنغازي":[32.1167,20.0667],"الخمس":[32.6486,14.2619],"زليتن":[32.4674,14.5687],"سرت":[31.2089,16.5887],"الزاوية":[32.7571,12.7276],"صبراتة":[32.7933,12.4885],"ترهونة":[32.4350,13.6332],"بني وليد":[31.7566,13.9942],"غريان":[32.1722,13.0203],"درنة":[32.7648,22.6392],"البيضاء":[32.7627,21.7551],"طبرق":[32.0836,23.9764],"المرج":[32.4920,20.8344],"أجدابيا":[30.7555,20.2263],"سبها":[27.0377,14.4283],"زوارة":[32.9312,12.0820]};
 let lmap=null,lyr=null,lastSt=null;
+// دبوس ملوّن لكل نوع بلاغ، وفيه أيقونة
+const GLYPH={trapped:"🚗",closed:"⛔",deep:"🌊",caution:"⚠️",drain:"🕳️"};
+const DGLYPH={none:"🚫",blocked:"🕳️",broken:"⚠️",stagnant:"💧"};
+const pinIcon=(color,g)=>L.divIcon({className:"pin",iconSize:[34,44],iconAnchor:[17,43],popupAnchor:[0,-38],
+  html:`<svg width="34" height="44" viewBox="0 0 34 44"><path d="M17 43s14-14.6 14-25A14 14 0 0 0 3 18c0 10.4 14 25 14 25Z" fill="${color}" stroke="#fff" stroke-width="2"/><circle cx="17" cy="17" r="10" fill="#fff"/></svg><b>${g}</b>`});
+const spotIcon=n=>L.divIcon({className:"spotb",iconSize:[30,30],iconAnchor:[15,15],popupAnchor:[0,-14],html:`<span>${n}×</span>`});
+function drawLegend(){
+  $("mlegend").innerHTML=["trapped","closed","deep","caution","drain"].map(k=>`<span>${GLYPH[k]} ${esc(lt(k))}</span>`).join("")
+    +`<span><b style="color:#b3261e">3×</b> ${tr("نقطة سوداء (عدد مرات الغرق)","Black spot (times flooded)")}</span>`;
+}
 function drawSpots(){
   if(!lmap)return;lyr.clearLayers();const st=lastSt;
   const pop=(a,b)=>{const d=document.createElement("div");const t=document.createElement("b");t.textContent=a;d.appendChild(t);if(b){d.appendChild(document.createElement("br"));d.appendChild(document.createTextNode(b))}return d};
   const spots=st&&Array.isArray(st.spots)?st.spots:[];
-  spots.forEach(p=>{if(!inLibya(p))return;const n=Number(p.n)||1,c=cn(String(p.city||""));L.circleMarker([p.lat,p.lng],{radius:7+Math.min(n,10)*1.6,color:"#d93b3b",weight:2,fillColor:"#d93b3b",fillOpacity:.3}).addTo(lyr).bindPopup(pop(String(p.place||tr("نقطة غرق","Flood spot")),tr(`تكرر الغرق ${n} ${n>2&&n<11?"مرات":"مرة"} · ${c}`,`Flooded ${n} ${n===1?"time":"times"} · ${c}`)))});
+  drawLegend();
+  spots.forEach(p=>{if(!inLibya(p))return;const n=Number(p.n)||1,c=cn(String(p.city||""));
+    const txt=pop(String(p.place||tr("نقطة غرق","Flood spot")),tr(`تكرر الغرق ${n} ${n>2&&n<11?"مرات":"مرة"} · ${c}`,`Flooded ${n} ${n===1?"time":"times"} · ${c}`));
+    L.circleMarker([p.lat,p.lng],{radius:14+Math.min(n,10)*2,stroke:false,fillColor:"#d93b3b",fillOpacity:.18}).addTo(lyr).bindPopup(txt);
+    L.marker([p.lat,p.lng],{icon:spotIcon(n)}).addTo(lyr).bindPopup(txt)});
   const drains=st&&Array.isArray(st.drains)?st.drains:[];
-  drains.forEach(p=>{if(!inLibya(p))return;L.circleMarker([p.lat,p.lng],{radius:8,color:"#fff",weight:2,fillColor:"#6b4fc9",fillOpacity:.9}).addTo(lyr).bindPopup(pop(String(p.place||lt("drain")),`${DK[p.kind]?dk(p.kind):lt("drain")} · ${cn(String(p.city||""))}`))});
+  drains.forEach(p=>{if(!inLibya(p))return;L.marker([p.lat,p.lng],{icon:pinIcon(LV.drain.c,DGLYPH[p.kind]||GLYPH.drain)}).addTo(lyr).bindPopup(pop(String(p.place||lt("drain")),`${DK[p.kind]?dk(p.kind):lt("drain")} · ${cn(String(p.city||""))}`))});
   // بلاغات آخر 24 ساعة التي فيها موقع
   const live=reports.filter(r=>!r.cleared&&inLibya(r));
   const pts=[...spots.filter(inLibya),...drains.filter(inLibya),...live].map(p=>[p.lat,p.lng]);
   if(pts.length&&!lmap._fitted){lmap._fitted=true;lmap.fitBounds(pts,{padding:[30,30],maxZoom:15})}
-  live.forEach(r=>{L.circleMarker([r.lat,r.lng],{radius:7,color:"#fff",weight:2,fillColor:r.level==="drain"?"#6b4fc9":"#f26b1d",fillOpacity:1}).addTo(lyr).bindPopup(pop(String(r.place||""),`${lt(r.level)} · ${ago(r.t)}`))});
+  live.forEach(r=>{const k=LV[r.level]?r.level:"caution";L.marker([r.lat,r.lng],{icon:pinIcon(LV[k].c,k==="drain"?(DGLYPH[r.kind]||GLYPH.drain):GLYPH[k]),zIndexOffset:k==="trapped"?1000:0}).addTo(lyr).bindPopup(pop(String(r.place||""),`${lt(r.level)} · ${ago(r.t)}`))});
   const top=st&&Array.isArray(st.top)?st.top:[];
   $("topSpots").innerHTML=top.slice(0,10).map(t=>`<li><b>${esc(t.place)}</b> <span>· ${esc(cn(String(t.city||"")))} · ${Number(t.n)||0} ${tr("بلاغات","reports")}</span></li>`).join("");
   const cA=` على الخريطة الآن: ${live.length} بلاغ بموقع، و${drains.length} مشكلة تصريف.`,cE=` On the map now: ${live.length} located reports, ${drains.length} drainage issues.`;
