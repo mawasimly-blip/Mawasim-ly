@@ -419,6 +419,16 @@ function renderNear(){
 $("city").addEventListener("change",()=>{$("ccity").value=$("city").value;renderCos()});
 $("ccity").addEventListener("change",renderCos);
 $("place").addEventListener("input",()=>{lastRep=null;renderCos()});
+$("map").addEventListener("change",async()=>{
+  let v=$("map").value.trim();const m=v.match(/https?:\/\/\S+/i)||v.match(/(?:maps\.app\.goo\.gl|goo\.gl)\/\S+/i);
+  if(m){v=m[0].replace(/^http:\/\//i,"https://");if(!/^https:\/\//.test(v))v="https://"+v;$("map").value=v}
+  if(!v)return;
+  say("msg","📍 جارٍ قراءة الموقع من الرابط…","📍 Reading the location from the link…");
+  const p=await linkPos(v);
+  if($("map").value.trim()!==v)return;
+  if(inLibya(p))say("msg","📍 تم التعرف على الموقع من الرابط، وسيظهر على الخريطة.","📍 Location found from the link; it will show on the map.");
+  else say("msg","⚠️ لم نتمكن من قراءة الموقع من هذا الرابط. اضغط «موقعي الآن» حتى يظهر البلاغ على الخريطة.","⚠️ We couldn't read a location from this link. Tap “My location” so the report shows on the map.");
+});
 $("map").addEventListener("input",()=>{lastRep=null;renderCos()});
 setInterval(render,60000);
 
@@ -457,7 +467,19 @@ async function checkPhoto(img){
 const waNum=p=>{let d=String(p||"").replace(/\D/g,"");if(d.startsWith("00"))d=d.slice(2);if(d.startsWith("0"))d="218"+d.slice(1);else if(d.length===9)d="218"+d;return d};
 const pumpLink=(c,city,place,map)=>"https://wa.me/"+waNum(c.phone)+"?text="+encodeURIComponent(`السلام عليكم، أحتاج سيارة شفط مياه.\n🏙️ المدينة: ${city}\n📍 المنطقة: ${place||"سأحددها في المكالمة"}${map?"\n🗺️ الموقع على الخريطة: "+map:""}\n\nأرجو الاتصال بي لتأكيد الطلب والاتفاق على السعر والموعد.\n(عن طريق مواسم ${SITE})`);
 const payNote=()=>`<p class="paynote">${tr("⚠️ <b>خدمة الشفط مدفوعة.</b> السعر تتفق عليه مع الشركة مباشرة. بعد وصول رسالتك، تتصل بك الشركة لتأكيد الطلب. لا تُرسَل السيارة إلا بعد المكالمة والاتفاق على السعر والموعد. مواسم لا يأخذ أي مبلغ.","⚠️ <b>Pumping is a paid service.</b> You agree on the price directly with the company. After your message, the company calls you to confirm. The truck is sent only after that call, once you agree on the price and time. Mawasim takes no money.")}</p>`;
-const coordsFrom=u=>{const m=String(u||"").match(/[?&]q=(-?\d+\.\d+),\s*(-?\d+\.\d+)/)||String(u||"").match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);return m?{lat:+m[1],lng:+m[2]}:null};
+const coordsFrom=u=>{let t=String(u||"");try{t=decodeURIComponent(t)}catch(e){}
+  for(const p of[/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/,/[?&](?:q|query|ll|destination|daddr)=(-?\d+\.\d+),\s*\+?(-?\d+\.\d+)/,/@(-?\d+\.\d+),(-?\d+\.\d+)/,/(?:^|\/)(-?\d{1,2}\.\d{3,}),\s*\+?(-?\d{1,3}\.\d{3,})/]){const m=t.match(p);if(m)return{lat:+m[1],lng:+m[2]}}
+  return null};
+// الرابط المختصر من Google (maps.app.goo.gl) لا يحتوي الإحداثيات: نطلبها من الخادم
+const isGoogle=u=>/^https:\/\/(maps\.app\.goo\.gl|goo\.gl|g\.co|(www\.|maps\.)?google\.[a-z.]+)\//i.test(u);
+let mapPos=null,mapPosFor="";
+async function linkPos(u){
+  if(!u)return null;const c=coordsFrom(u);if(c)return c;
+  if(mapPosFor===u)return mapPos;
+  if(!isGoogle(u))return null;
+  try{const r=await Promise.race([post("resolve",{url:u}),new Promise((_,no)=>setTimeout(()=>no("t"),6000))]);
+    mapPosFor=u;mapPos=(r&&isFinite(r.lat))?{lat:+r.lat,lng:+r.lng}:null}catch(e){mapPosFor=u;mapPos=null}
+  return mapPos}
 const inLibya=c=>c&&c.lat>19&&c.lat<34&&c.lng>9&&c.lng<26;
 // الصورة: من الكاميرا مباشرة، وتُصغَّر قبل الإرسال حتى تبقى مجانية
 $("camBtn").addEventListener("click",()=>$("photo").click());
@@ -485,7 +507,7 @@ try{fbApp=initializeApp(firebaseConfig);db=getFirestore(fbApp)}catch(e){say("sta
 
 $("f").addEventListener("submit",async e=>{
   e.preventDefault();
-  const place=$("place").value.trim(),map=$("map").value.trim();
+  const place=$("place").value.trim();let map=$("map").value.trim();const mm=map.match(/https?:\/\/\S+/i);if(mm){map=mm[0].replace(/^http:\/\//i,"https://")}else if(/^(maps\.app\.goo\.gl|goo\.gl)\//i.test(map))map="https://"+map;
   if(!place){say("msg","اكتب اسم الطريق أو المكان.","Enter the road or place name.");$("place").focus();return}
   if(map&&!map.startsWith("https://")){say("msg","الرابط يجب أن يبدأ بـ https://","The link must start with https://");return}
   try{if(Date.now()-Number(localStorage.getItem("fl_last")||0)<60000){say("msg","انتظر دقيقة قبل إرسال بلاغ آخر.","Wait a minute before sending another report.");return}}catch(err){}
@@ -495,7 +517,7 @@ $("f").addEventListener("submit",async e=>{
     const level=document.querySelector("[name=lv]:checked").value;
     const ref=doc(collection(db,"reports"));
     const body={city,place,level,note:$("note").value.trim(),map,t:serverTimestamp(),cleared:false};
-    const pos=inLibya(coordsFrom(map))?coordsFrom(map):(inLibya(curPos)?curPos:null);
+    const lp=await linkPos(map);const pos=inLibya(lp)?lp:(inLibya(curPos)?curPos:null);
     if(pos){body.lat=pos.lat;body.lng=pos.lng}
     if(level==="drain")body.kind=$("dkind").value;
     if(photoData){
