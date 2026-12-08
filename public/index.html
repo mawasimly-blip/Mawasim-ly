@@ -133,7 +133,7 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:.8}
 .alerts b{display:block;font-size:16px}
 .alerts span{display:block;font-size:13px;color:#cfe3ef;max-width:52ch}
 .arow{display:flex;gap:var(--s2);flex:1 1 280px;max-width:440px}
-.arow select{background:#fff;color:#0f2532;border:0;flex:1 1 auto}
+.arow select{background:#fff;color:#0f2532;border:0;flex:1 1 0;min-width:0}
 .arow .btn{white-space:nowrap}
 
 .cf{color:var(--ink);font-weight:700}
@@ -615,11 +615,15 @@ function drawSpots(){
   const drains=st&&Array.isArray(st.drains)?st.drains:[];
   drains.forEach(p=>{if(!inLibya(p))return;L.circleMarker([p.lat,p.lng],{radius:8,color:"#fff",weight:2,fillColor:"#6b4fc9",fillOpacity:.9}).addTo(lyr).bindPopup(pop(String(p.place||lt("drain")),`${DK[p.kind]?dk(p.kind):lt("drain")} · ${cn(String(p.city||""))}`))});
   // بلاغات آخر 24 ساعة التي فيها موقع
-  reports.filter(r=>!r.cleared&&inLibya(r)).forEach(r=>{L.circleMarker([r.lat,r.lng],{radius:7,color:"#fff",weight:2,fillColor:r.level==="drain"?"#6b4fc9":"#f26b1d",fillOpacity:1}).addTo(lyr).bindPopup(pop(String(r.place||""),`${lt(r.level)} · ${ago(r.t)}`))});
+  const live=reports.filter(r=>!r.cleared&&inLibya(r));
+  const pts=[...spots.filter(inLibya),...drains.filter(inLibya),...live].map(p=>[p.lat,p.lng]);
+  if(pts.length&&!lmap._fitted){lmap._fitted=true;lmap.fitBounds(pts,{padding:[30,30],maxZoom:15})}
+  live.forEach(r=>{L.circleMarker([r.lat,r.lng],{radius:7,color:"#fff",weight:2,fillColor:r.level==="drain"?"#6b4fc9":"#f26b1d",fillOpacity:1}).addTo(lyr).bindPopup(pop(String(r.place||""),`${lt(r.level)} · ${ago(r.t)}`))});
   const top=st&&Array.isArray(st.top)?st.top:[];
   $("topSpots").innerHTML=top.slice(0,10).map(t=>`<li><b>${esc(t.place)}</b> <span>· ${esc(cn(String(t.city||"")))} · ${Number(t.n)||0} ${tr("بلاغات","reports")}</span></li>`).join("");
-  if(spots.length||top.length)say("spotsNote","أكثر الأماكن تكراراً للغرق:","Places that flood most often:");
-  else say("spotsNote","تظهر النقاط السوداء هنا بعد أن تتجمع بلاغات كافية. البلاغات التي فيها «موقعي الآن» تظهر على الخريطة.","Black spots appear here once enough reports come in. Reports sent with “My location” show on the map.");
+  const cA=` على الخريطة الآن: ${live.length} بلاغ بموقع، و${drains.length} مشكلة تصريف.`,cE=` On the map now: ${live.length} located reports, ${drains.length} drainage issues.`;
+  if(spots.length||top.length)say("spotsNote","أكثر الأماكن تكراراً للغرق."+cA,"Places that flood most often."+cE);
+  else say("spotsNote","تظهر النقاط السوداء هنا بعد أن تتجمع بلاغات كافية. البلاغات التي فيها «موقعي الآن» تظهر على الخريطة."+cA,"Black spots appear here once enough reports come in. Reports sent with “My location” show on the map."+cE);
 }
 $("mapBtn").addEventListener("click",async()=>{
   const btn=$("mapBtn");btn.disabled=true;btn.textContent=tr("جارٍ تحميل الخريطة…","Loading the map…");
@@ -630,7 +634,8 @@ $("mapBtn").addEventListener("click",async()=>{
     const city=$("fcity").value||$("city").value||"مصراتة";
     if(!lmap){
       lmap=L.map("lmap").setView(CENTER[city]||CENTER["مصراتة"],12);
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:"© OpenStreetMap"}).addTo(lmap);
+      // خريطة Esri: أسماء الأماكن بالعربية أو الإنجليزية فقط (خريطة OpenStreetMap تعرض أيضاً الحروف الأمازيغية)
+      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",{maxZoom:18,attribution:"Tiles © Esri"}).addTo(lmap);
       lyr=L.layerGroup().addTo(lmap);
     }
     // النقاط السوداء: مستند واحد يجهّزه المسؤول من صفحة الإدارة
@@ -646,7 +651,7 @@ if(db){
   onSnapshot(query(collection(db,"reports"),where("t",">",Timestamp.fromMillis(Date.now()-DAY)),orderBy("t","desc"),limit(300)),s=>{
     clearTimeout(timer);
     reports=s.docs.map(d=>({id:d.id,...d.data({serverTimestamps:"estimate"})}));
-    say("state","تتحدّث القائمة تلقائياً عند وصول بلاغ جديد.","The list updates by itself when a new report arrives.");render();
+    say("state","تتحدّث القائمة تلقائياً عند وصول بلاغ جديد.","The list updates by itself when a new report arrives.");render();drawSpots();
   },()=>{clearTimeout(timer);say("state","تعذّر تحميل البلاغات.","Couldn't load the reports.")});
   onSnapshot(query(collection(db,"companies"),orderBy("city"),limit(300)),s=>{cos=s.docs.map(d=>({id:d.id,...d.data()}));renderCos()},()=>{});
 }
@@ -665,7 +670,7 @@ function setTab(t){
   if(m){$("tabMap").setAttribute("aria-current","page");$("tabHome").removeAttribute("aria-current")}
   else{$("tabHome").setAttribute("aria-current","page");$("tabMap").removeAttribute("aria-current")}
   window.scrollTo(0,0);
-  if(m){if(!lmap){if(!$("mapBtn").disabled)$("mapBtn").click()}else setTimeout(()=>lmap.invalidateSize(),100)}
+  if(m){if(!lmap){if(!$("mapBtn").disabled)$("mapBtn").click()}else{drawSpots();setTimeout(()=>lmap.invalidateSize(),100)}}
 }
 $("tabHome").addEventListener("click",()=>{if(location.hash==="#map")history.pushState(null,"",location.pathname+location.search);setTab("home")});
 $("tabMap").addEventListener("click",()=>{if(location.hash!=="#map")history.pushState(null,"","#map");setTab("map")});
