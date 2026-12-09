@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>مواسم | مساعدة مدنية</title>
-<meta name="description" content="مواسم: تطبيق مساعدة مدنية. بلّغ عن الطرق المغمورة بمياه الأمطار في ليبيا وشاهد بلاغات الآخرين وأرقام شركات شفط المياه.">
+<meta name="description" content="مواسم: تطبيق مساعدة مدنية. بلّغ عن الطرق المغمورة والبالوعات والحفر والإنارة في مدينتك، وشاهد بلاغات الآخرين وأرقام شركات شفط المياه.">
 <link rel="icon" href="logo.svg">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0d4a6b">
@@ -197,8 +197,8 @@ body.mapmode #lmap{height:calc(100dvh - 64px - env(safe-area-inset-bottom) - 190
     <path d="M0 105 Q50 95 100 105 T200 105 T300 105 T400 105 V120 H0Z" fill="#fff" opacity=".5"/>
   </svg>
   <div class="brand"><svg class="logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><clipPath id="lg"><path d="M32 7C32 7 14 27 14 39a18 18 0 0 0 36 0C50 27 32 7 32 7Z"/></clipPath></defs><rect width="64" height="64" rx="15" fill="#0d4a6b"/><path d="M32 7C32 7 14 27 14 39a18 18 0 0 0 36 0C50 27 32 7 32 7Z" fill="#fff"/><g clip-path="url(#lg)"><path d="M29.5 18h5L46 58H18Z" fill="#163d52"/><path d="M32 22v4M32 30v5M32 39v5" stroke="#ff7a1a" stroke-width="2.2" stroke-linecap="round"/><path d="M10 46q5.5-4 11 0t11 0t11 0t11 0V60H10Z" fill="#2f8fc9"/><path d="M10 51q5.5-4 11 0t11 0t11 0t11 0" stroke="#fff" stroke-width="1.8" fill="none" opacity=".8"/></g></svg><div class="name"><span class="app" data-i18n="app">مواسم</span><span class="kind" data-i18n="kind">مساعدة مدنية</span></div><button class="lang" id="langBtn" type="button" lang="en">English</button></div>
-  <h1 class="sub" data-i18n="h1">بلّغ عن الطريق المغمور بالمياه</h1>
-  <p data-i18n="p1">شارك ما تراه على الطريق، ليعرف غيرك أي الطرق مغلقة قبل أن يخرج.</p>
+  <h1 class="sub" data-i18n="h1">بلّغ عن مشكلة في طريقك</h1>
+  <p data-i18n="p1">طريق مغمور، بالوعة، حفرة، إنارة… شارك ما تراه، ليعرف غيرك قبل أن يخرج، وتبقى المشكلة ظاهرة حتى تُحل.</p>
   <div class="stats" id="stats"></div>
   <div class="alerts">
     <div><b data-i18n="alerts">إشعارات مدينتي</b><span id="nstate">يصلك إشعار على هاتفك عند إغلاق طريق، أو وجود عالقين، أو فتح طريق في مدينتك.</span></div>
@@ -350,9 +350,9 @@ const KINDS_EN={drain:DK_EN,hole:OK_EN,light:LK_EN,trash:TK_EN,works:WK_EN,hazar
 const lt=k=>LV[k]?tr(LV[k].t,LV_EN[k]):tr(LV.caution.t,LV_EN.caution);
 const dk=k=>tr(DK[k],DK_EN[k]);
 const kd=(lv,k)=>KINDS[lv]&&KINDS[lv][k]?tr(KINDS[lv][k],KINDS_EN[lv][k]):"";
-const EN={app:"Mawasim",kind:"Civil Assistance",h1:"Report a flooded road",p1:"Share what you see on the road, so others know which roads are closed before they head out.",
+const EN={app:"Mawasim",kind:"Civil Assistance",h1:"Report a problem on your street",p1:"Flooded roads, drains, potholes, lights… share what you see, so others know before they head out, and the problem stays visible until it's fixed.",
 alerts:"My city alerts",alCity:"Alerts city",newRep:"New report",city:"City",place:"Road or place name",phPlace:"e.g. Coastal road near the roundabout",type:"Report type",what:"What's the problem?",
-dkNote:"Take a photo and tap “My location” so it shows on the map and reaches the municipality.",details:"Details (optional)",phNote:"Water depth, stuck cars, alternative route…",mapLbl:"Map location (optional)",geo:"My location",
+dkNote:"Take a photo and tap “My location” so it shows on the map.",details:"Details (optional)",phNote:"Water depth, stuck cars, alternative route…",mapLbl:"Map location (optional)",geo:"My location",
 photo:"Photo of the place (optional)",cam:"📷 Take a photo now",del:"Remove",camNote:"Keep the road and the water in the photo.",send:"Send report",
 sos:'If someone is in danger, first call the emergency number <b dir="ltr">1415</b> (ambulance, fire, police), then send the report.',
 cur:"Current reports",alFilter:"Filter by city",hide:"Hide solved reports",spots:"Black spots map",spotsSub:"Places that flood every time it rains, plus reports from the last 7 days.",mapBtn:"Show the map",
@@ -402,7 +402,7 @@ function render(){
   const act=fresh.filter(r=>!r.cleared);
   $("stats").innerHTML=[[tr("بلاغ نشط","Active reports"),act.length],[tr("طريق مغلق","Roads closed"),act.filter(r=>r.level=="closed").length],[tr("حالات عالقة","People stuck"),act.filter(r=>r.level=="trapped").length],[tr("طريق فُتح","Roads reopened"),fresh.length-act.length]].map(([l,n])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join("");
   const rows=fresh.filter(r=>(!fc||r.city==fc)&&(!hide||!r.cleared)).sort((a,b)=>(urgent(b)-urgent(a))||(ms(b.t)-ms(a.t))); // الطوارئ أولاً
-  if(!rows.length){$("list").innerHTML=`<div class="empty">${tr(`لا توجد بلاغات ${fc?"في "+esc(fc):""} خلال آخر 7 أيام.<br>إذا رأيت طريقاً مغموراً، كن أول من يبلّغ.`,`No reports ${fc?"in "+esc(cn(fc)):""} in the last 7 days.<br>If you see a flooded road, be the first to report it.`)}</div>`;return}
+  if(!rows.length){$("list").innerHTML=`<div class="empty">${tr(`لا توجد بلاغات ${fc?"في "+esc(fc):""} خلال آخر 7 أيام.<br>إذا رأيت مشكلة في طريقك، كن أول من يبلّغ.`,`No reports ${fc?"in "+esc(cn(fc)):""} in the last 7 days.<br>If you see a problem on your street, be the first to report it.`)}</div>`;return}
   const OPEN=tr("فُتح الطريق","Road reopened"),PON=tr("رجعت الكهرباء","Power is back");
   $("list").innerHTML=rows.map(r=>{const vt=lt(r.level),vc=(LV[r.level]||LV.caution).c;const hasMap=typeof r.map=="string"&&r.map.startsWith("https://");
     const map=hasMap?`<a href="${esc(r.map)}" target="_blank" rel="noopener">${tr("افتح الموقع على الخريطة","Open on map")}</a>`:"";
@@ -487,7 +487,7 @@ function buildKinds(){
   const n=$("dkNote");
   if(lv==="hazard"||lv==="power"){n.className="paynote";n.innerHTML=tr("⚠️ <b>لا تقترب</b> من الأسلاك الساقطة ولا من الماء القريب منها، فقد يكون فيه كهرباء. صوّر من بعيد، واتصل بشركة الكهرباء أو الطوارئ.","⚠️ <b>Stay away</b> from fallen wires and any water near them; it may be live. Take the photo from a distance and call the electricity company or emergency services.")}
   else if(lv==="hole"){n.className="paynote";n.innerHTML=tr("صوّر من مكان آمن، بعيداً عن السيارات. <b>إذا كانت الحفرة خطيرة</b> نبّه السائقين حولها إذا قدرت.","Take the photo from a safe spot, away from traffic. <b>If the pothole is dangerous</b>, warn drivers nearby if you can.")}
-  else{n.className="note";n.textContent=tr("صوّر المشكلة واضغط «موقعي الآن»، حتى تظهر على الخريطة وتصل للبلدية.","Take a photo and tap “My location” so it shows on the map and reaches the municipality.")}
+  else{n.className="note";n.textContent=tr("صوّر المشكلة واضغط «موقعي الآن»، حتى تظهر على الخريطة.","Take a photo and tap “My location” so it shows on the map.")}
 }
 $("lvBox").addEventListener("change",buildKinds);
 // إذا غيّر نوع البلاغ بعد التقاط الصورة، نعيد الفحص حسب النوع الجديد
@@ -584,7 +584,7 @@ $("f").addEventListener("submit",async e=>{
     }else await setDoc(ref,body);
     if(level=="trapped"||level=="closed")post("notify",{id:ref.id,kind:"new"}).catch(()=>{});
     try{localStorage.setItem("fl_city",city);localStorage.setItem("fl_last",Date.now())}catch(err){}
-    if(level==="power"||level==="hazard")say("msg","وصل البلاغ، شكراً لك. ابتعد عن الأسلاك والماء القريب منها.","Report received, thank you. Keep away from wires and nearby water.");else if(level==="light"||level==="hole"||level==="trash"||level==="works")say("msg","وصل البلاغ، شكراً لك. سيظهر في تقرير البلدية.","Report received, thank you. It will be included in the municipality report.");else say("msg","وصل البلاغ، شكراً لك. تقدر تطلب شفط من إحدى الشركات بالأسفل.","Report received, thank you. You can request pumping from a company below.");lastRep=(level==="power"||level==="hazard"||level==="light"||level==="hole"||level==="trash"||level==="works")?null:{city,place,map};curPos=null;renderNear();
+    if(level==="power"||level==="hazard")say("msg","وصل البلاغ، شكراً لك. ابتعد عن الأسلاك والماء القريب منها.","Report received, thank you. Keep away from wires and nearby water.");else if(level==="light"||level==="hole"||level==="trash"||level==="works")say("msg","وصل البلاغ، شكراً لك. سيبقى ظاهراً على الخريطة حتى يتم حله.","Report received, thank you. It stays on the map until it's solved.");else say("msg","وصل البلاغ، شكراً لك. تقدر تطلب شفط من إحدى الشركات بالأسفل.","Report received, thank you. You can request pumping from a company below.");lastRep=(level==="power"||level==="hazard"||level==="light"||level==="hole"||level==="trash"||level==="works")?null:{city,place,map};curPos=null;renderNear();
     $("place").value="";$("note").value="";$("map").value="";photoData="";aiDepth="";say("aiRes","","");$("photo").value="";$("prev").hidden=true;
   }catch(err){say("msg","تعذّر الإرسال، تأكد من الإنترنت وحاول مرة أخرى.","Couldn't send. Check your internet and try again.")}
   btn.disabled=false;
