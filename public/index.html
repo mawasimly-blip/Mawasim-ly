@@ -13,7 +13,7 @@
 <meta name="application-name" content="مواسم">
 <link rel="apple-touch-icon" href="logo-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* نظام التصميم: مسافات 4/8/12/16/24/32 — أحجام خط 13/16/20/36 — حواف 10/16 — لون أساسي واحد (أزرق) ولون إجراء واحد (برتقالي) */
 :root{color-scheme:light dark;
@@ -147,6 +147,9 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:.8}
 .prev img{width:88px;height:66px;object-fit:cover;border-radius:var(--r2);border:1px solid var(--line)}
 .rphoto{margin-top:var(--s2)}
 .ai:empty{display:none}
+.leaflet-container,.leaflet-popup-content{font-family:Cairo,Tahoma,sans-serif!important}
+.rep.urgent{box-shadow:0 0 0 2px #d93b3b inset}
+.urg{background:#d93b3b;color:#fff;border-radius:999px;padding:2px 10px;font-weight:800;font-size:13px}
 .pin{background:none!important;border:0!important}
 .pin svg{display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
 .pin b{position:absolute;top:5px;left:0;width:34px;text-align:center;font-size:15px;line-height:22px}
@@ -214,9 +217,9 @@ body.mapmode #lmap{height:calc(100dvh - 64px - env(safe-area-inset-bottom) - 190
     <label data-i18n="type">نوع البلاغ</label>
     <div class="lv" id="lvBox"></div>
     <div id="dkBox" hidden>
-      <label for="dkind" data-i18n="what">ما المشكلة؟</label>
+      <label for="dkind" id="dkLbl">ما المشكلة؟</label>
       <select id="dkind"></select>
-      <p class="note" style="margin-top:6px" data-i18n="dkNote">صوّر المشكلة واضغط «موقعي الآن»، حتى تظهر على الخريطة وتصل للبلدية.</p>
+      <p class="note" style="margin-top:6px" id="dkNote"></p>
     </div>
     <label for="note" data-i18n="details">تفاصيل (اختياري)</label>
     <textarea id="note" maxlength="300" data-i18n-ph="phNote" placeholder="ارتفاع المياه، سيارات عالقة، طريق بديل…"></textarea>
@@ -242,7 +245,7 @@ body.mapmode #lmap{height:calc(100dvh - 64px - env(safe-area-inset-bottom) - 190
   <h2 id="lh" data-i18n="cur">البلاغات الحالية</h2>
   <div class="bar">
     <select id="fcity" aria-label="تصفية حسب المدينة" data-i18n-al="alFilter"></select>
-    <label class="chk"><input type="checkbox" id="hideDone" checked> <span data-i18n="hide">إخفاء الطرق التي فُتحت</span></label>
+    <label class="chk"><input type="checkbox" id="hideDone" checked> <span data-i18n="hide">إخفاء البلاغات التي انحلّت</span></label>
   </div>
   <p class="note" id="state">جارٍ تحميل البلاغات…</p>
   <div class="list" id="list"></div>
@@ -250,7 +253,7 @@ body.mapmode #lmap{height:calc(100dvh - 64px - env(safe-area-inset-bottom) - 190
 
 <section class="card co" id="spots" aria-labelledby="sh">
   <h2 id="sh" data-i18n="spots">خريطة النقاط السوداء</h2>
-  <p class="note" style="margin:0 0 var(--s3)" data-i18n="spotsSub">الأماكن التي تتكرر فيها البلاغات كل مرة تمطر، مع بلاغات آخر 24 ساعة.</p>
+  <p class="note" style="margin:0 0 var(--s3)" data-i18n="spotsSub">الأماكن التي تتكرر فيها البلاغات كل مرة تمطر، مع بلاغات آخر 7 أيام.</p>
   <button class="btn" id="mapBtn" type="button" data-i18n="mapBtn">اعرض الخريطة</button>
   <div id="mapBox" hidden>
     <div id="lmap"></div>
@@ -317,24 +320,42 @@ import { getMessaging, getToken, isSupported, onMessage } from "https://www.gsta
 import { getFirestore, collection, addDoc, doc, getDoc, setDoc, updateDoc, onSnapshot, query, where, orderBy, limit, serverTimestamp, increment, writeBatch, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const CITIES=["مصراتة","طرابلس","بنغازي","الخمس","زليتن","سرت","الزاوية","صبراتة","ترهونة","بني وليد","غريان","درنة","البيضاء","طبرق","المرج","أجدابيا","سبها","زوارة","مدينة أخرى"];
-const LV={trapped:{t:"أشخاص أو سيارات عالقة",c:"#d93b3b"},closed:{t:"الطريق مغلق",c:"#ff7a1a"},deep:{t:"مياه عميقة، خطر",c:"#c9a400"},caution:{t:"يمكن المرور بحذر",c:"#2f8fc9"},drain:{t:"مشكلة تصريف",c:"#6b4fc9"}};
-const DK={none:"🚫 لا يوجد تصريف أصلاً",blocked:"🕳️ بالوعة مسدودة",broken:"⚠️ بالوعة مكسورة أو مفتوحة",stagnant:"💧 مياه راكدة من أيام"};
+const LV={trapped:{t:"أشخاص أو سيارات عالقة",c:"#d93b3b"},closed:{t:"الطريق مغلق",c:"#ff7a1a"},deep:{t:"مياه عميقة، خطر",c:"#c9a400"},caution:{t:"يمكن المرور بحذر",c:"#2f8fc9"},drain:{t:"مشكلة تصريف",c:"#6b4fc9"},hole:{t:"حفرة في الطريق",c:"#8b5e34"},light:{t:"إنارة الطريق",c:"#475569"},trash:{t:"قمامة",c:"#4d7c0f"},works:{t:"أعمال في الطريق",c:"#b45309"},hazard:{t:"خطر كهربائي",c:"#9f1239"},power:{t:"انقطاع الكهرباء",c:"#4b5563"}};
+const DK={none:"🚫 لا يوجد تصريف أصلاً",blocked:"🕳️ بالوعة مسدودة",broken:"🚨 بالوعة مفتوحة أو غطاؤها مكسور",stagnant:"💧 مياه راكدة من أيام"};
+const PK={area:"🔌 الكهرباء مقطوعة في المنطقة",wire:"⚠️ سلك ساقط أو مكشوف",spark:"💥 شرارة أو ماس في عمود أو محوّل",light:"💡 إنارة الشارع طافية"};
+const OK={small:"حفرة صغيرة",big:"حفرة كبيرة",danger:"🚧 حفرة خطيرة على السيارات"};
+const LK={off:"💡 عمود إنارة طافي",dark:"🌑 شارع كامل مظلم",day:"☀️ الإنارة شغّالة في النهار"};
+const HK={wire:"🔌 سلك ساقط أو مكشوف",spark:"💥 شرارة أو ماس في عمود أو محوّل",pole:"⚠️ عمود كهرباء مايل أو ساقط"};
+const TK={drain:"🌊 قمامة تسدّ البالوعة أو مجرى الماء",full:"🗑️ حاوية مليانة",dumped:"🚮 قمامة مرمية في الشارع",burn:"🔥 حرق قمامة"};
+const WK={partial:"🚧 حفريات أو صيانة، والطريق مفتوح جزئياً",closed:"⛔ الطريق مقفول بسبب الأعمال",detour:"↪️ فيه تحويلة"};
+const KINDS={drain:DK,hole:OK,light:LK,trash:TK,works:WK,hazard:HK,power:PK};
+const INFRA=new Set(["drain","hole","light","trash"]); // مشاكل دائمة: تأكيد فقط، وتبقى على الخريطة
+const ROADS=["trapped","closed","deep","caution"];
+const urgent=r=>!r.cleared&&(r.level==="trapped"||r.level==="hazard"||(r.level==="drain"&&r.kind==="broken")||(r.level==="hole"&&r.kind==="manhole")||(r.level==="power"&&(r.kind==="wire"||r.kind==="spark")));
 const $=id=>document.getElementById(id);
 // ====== اللغة: العربية (الافتراضية) والإنجليزية ======
 let lang="ar";try{if(localStorage.getItem("fl_lang")==="en")lang="en"}catch(e){}
 const tr=(ar,en)=>lang==="en"?en:ar;
 const CITY_EN={"مصراتة":"Misrata","طرابلس":"Tripoli","بنغازي":"Benghazi","الخمس":"Al Khums","زليتن":"Zliten","سرت":"Sirte","الزاوية":"Zawiya","صبراتة":"Sabratha","ترهونة":"Tarhuna","بني وليد":"Bani Walid","غريان":"Gharyan","درنة":"Derna","البيضاء":"Al Bayda","طبرق":"Tobruk","المرج":"Al Marj","أجدابيا":"Ajdabiya","سبها":"Sabha","زوارة":"Zuwara","مدينة أخرى":"Other city"};
 const cn=c=>lang==="en"&&CITY_EN[c]?CITY_EN[c]:c;
-const LV_EN={trapped:"People or cars stuck",closed:"Road closed",deep:"Deep water, danger",caution:"Passable with caution",drain:"Drainage problem"};
-const DK_EN={none:"🚫 No drainage at all",blocked:"🕳️ Blocked drain",broken:"⚠️ Broken or open drain",stagnant:"💧 Standing water for days"};
+const LV_EN={trapped:"People or cars stuck",closed:"Road closed",deep:"Deep water, danger",caution:"Passable with caution",drain:"Drainage problem",hole:"Pothole",light:"Street lighting",trash:"Garbage",works:"Road works",hazard:"Electrical hazard",power:"Power outage"};
+const DK_EN={none:"🚫 No drainage at all",blocked:"🕳️ Blocked drain",broken:"🚨 Open drain or broken cover",stagnant:"💧 Standing water for days"};
+const PK_EN={area:"🔌 No power in the area",wire:"⚠️ Fallen or exposed wire",spark:"💥 Sparks or short circuit on a pole or transformer",light:"💡 Street light out"};
+const OK_EN={small:"Small pothole",big:"Big pothole",danger:"🚧 Pothole dangerous for cars"};
+const LK_EN={off:"💡 Street light out",dark:"🌑 Whole street dark",day:"☀️ Lights on during the day"};
+const HK_EN={wire:"🔌 Fallen or exposed wire",spark:"💥 Sparks or short circuit on a pole or transformer",pole:"⚠️ Electric pole leaning or fallen"};
+const TK_EN={drain:"🌊 Garbage blocking a drain or water channel",full:"🗑️ Full bin",dumped:"🚮 Garbage dumped in the street",burn:"🔥 Garbage burning"};
+const WK_EN={partial:"🚧 Digging or maintenance, road partly open",closed:"⛔ Road closed for works",detour:"↪️ There is a detour"};
+const KINDS_EN={drain:DK_EN,hole:OK_EN,light:LK_EN,trash:TK_EN,works:WK_EN,hazard:HK_EN,power:PK_EN};
 const lt=k=>LV[k]?tr(LV[k].t,LV_EN[k]):tr(LV.caution.t,LV_EN.caution);
 const dk=k=>tr(DK[k],DK_EN[k]);
+const kd=(lv,k)=>KINDS[lv]&&KINDS[lv][k]?tr(KINDS[lv][k],KINDS_EN[lv][k]):"";
 const EN={app:"Mawasim",kind:"Civil Assistance",h1:"Report a flooded road",p1:"Share what you see on the road, so others know which roads are closed before they head out.",
 alerts:"My city alerts",alCity:"Alerts city",newRep:"New report",city:"City",place:"Road or place name",phPlace:"e.g. Coastal road near the roundabout",type:"Report type",what:"What's the problem?",
 dkNote:"Take a photo and tap “My location” so it shows on the map and reaches the municipality.",details:"Details (optional)",phNote:"Water depth, stuck cars, alternative route…",mapLbl:"Map location (optional)",geo:"My location",
 photo:"Photo of the place (optional)",cam:"📷 Take a photo now",del:"Remove",camNote:"Keep the road and the water in the photo.",send:"Send report",
 sos:'If someone is in danger, first call the emergency number <b dir="ltr">1415</b> (ambulance, fire, police), then send the report.',
-cur:"Current reports",alFilter:"Filter by city",hide:"Hide roads that reopened",spots:"Black spots map",spotsSub:"Places that flood every time it rains, plus reports from the last 24 hours.",mapBtn:"Show the map",
+cur:"Current reports",alFilter:"Filter by city",hide:"Hide solved reports",spots:"Black spots map",spotsSub:"Places that flood every time it rains, plus reports from the last 7 days.",mapBtn:"Show the map",
 lg1:"Black spot (bigger = floods more often)",lg2:"Today's report",lg3:"Drainage problem",cos:"Water pumping companies",alCos:"Filter companies by city",cmsg:"Numbers are added only by the site admin after checking them.",
 inst:"Add Mawasim to your home screen",instSub:"Then Mawasim opens from its icon like any app, with no store and no download.",ios:"iPhone <small>Your device</small>",and:"Android <small>Your device</small>",
 i1:"Open the site in <b>Safari</b>.",i2a:"Tap the Share button",i2b:"at the bottom of the screen.",i3:"Scroll down and choose <b>Add to Home Screen</b>",i4:"Tap <b>Add</b> at the top, and the Mawasim icon will appear on your screen.",
@@ -355,12 +376,11 @@ function buildSelects(){
   const all=`<option value="">${tr("كل المدن","All cities")}</option>`;
   $("city").innerHTML=opts(CITIES);$("fcity").innerHTML=all+opts(CITIES);$("ccity").innerHTML=all+opts(CITIES);
   $("ncity").innerHTML=opts(CITIES.filter(c=>c!=="مدينة أخرى"));
-  $("dkind").innerHTML=Object.keys(DK).map(k=>`<option value="${k}">${dk(k)}</option>`).join("");
   ids.forEach((i,n)=>{if(keep[n]||i=="fcity"||i=="ccity")$(i).value=keep[n]});
 }
 function buildLv(){
   const cur=(document.querySelector("[name=lv]:checked")||{}).value||"closed";
-  $("lvBox").innerHTML=Object.entries(LV).map(([k,v])=>`<label><input type="radio" name="lv" value="${k}" ${k==cur?"checked":""}><span class="dot" style="--c:${v.c}"></span>${lt(k)}</label>`).join("");
+  $("lvBox").innerHTML=Object.entries(LV).filter(([k])=>k!=="power").map(([k,v])=>`<label><input type="radio" name="lv" value="${k}" ${k==cur?"checked":""}><span class="dot" style="--c:${v.c}"></span>${lt(k)}</label>`).join("");
 }
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const opts=a=>a.map(c=>`<option value="${c}">${cn(c)}</option>`).join("");
@@ -373,36 +393,41 @@ try{const c=localStorage.getItem("fl_city");if(c){$("city").value=c;$("fcity").v
 const ms=t=>t&&t.toMillis?t.toMillis():(typeof t=="number"?t:Date.now());
 function ago(t){const m=Math.round((Date.now()-ms(t))/60000);if(m<1)return tr("الآن","just now");if(m<60)return tr(`منذ ${m} دقيقة`,`${m} min ago`);const h=Math.round(m/60);if(h<24)return tr(`منذ ${h} ساعة`,`${h} h ago`);const d=Math.round(h/24);return tr(`منذ ${d} يوم`,`${d} d ago`)}
 
-const DAY=24*60*60*1000;
+const DAY=24*60*60*1000,KEEP=7*DAY; // البلاغ يبقى ظاهراً أسبوعاً
 const mine=k=>{try{return JSON.parse(localStorage.getItem("fl_votes")||"{}")[k]}catch(e){return false}};
 const markMine=k=>{try{const o=JSON.parse(localStorage.getItem("fl_votes")||"{}");o[k]=1;localStorage.setItem("fl_votes",JSON.stringify(o))}catch(e){}};
 function render(){
   const fc=$("fcity").value,hide=$("hideDone").checked,now=Date.now();
-  const fresh=reports.filter(r=>now-ms(r.t)<DAY);
+  const fresh=reports.filter(r=>now-ms(r.t)<KEEP);
   const act=fresh.filter(r=>!r.cleared);
   $("stats").innerHTML=[[tr("بلاغ نشط","Active reports"),act.length],[tr("طريق مغلق","Roads closed"),act.filter(r=>r.level=="closed").length],[tr("حالات عالقة","People stuck"),act.filter(r=>r.level=="trapped").length],[tr("طريق فُتح","Roads reopened"),fresh.length-act.length]].map(([l,n])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join("");
-  const rows=fresh.filter(r=>(!fc||r.city==fc)&&(!hide||!r.cleared));
-  if(!rows.length){$("list").innerHTML=`<div class="empty">${tr(`لا توجد بلاغات ${fc?"في "+esc(fc):""} خلال آخر 24 ساعة.<br>إذا رأيت طريقاً مغموراً، كن أول من يبلّغ.`,`No reports ${fc?"in "+esc(cn(fc)):""} in the last 24 hours.<br>If you see a flooded road, be the first to report it.`)}</div>`;return}
-  const OPEN=tr("فُتح الطريق","Road reopened");
+  const rows=fresh.filter(r=>(!fc||r.city==fc)&&(!hide||!r.cleared)).sort((a,b)=>(urgent(b)-urgent(a))||(ms(b.t)-ms(a.t))); // الطوارئ أولاً
+  if(!rows.length){$("list").innerHTML=`<div class="empty">${tr(`لا توجد بلاغات ${fc?"في "+esc(fc):""} خلال آخر 7 أيام.<br>إذا رأيت طريقاً مغموراً، كن أول من يبلّغ.`,`No reports ${fc?"in "+esc(cn(fc)):""} in the last 7 days.<br>If you see a flooded road, be the first to report it.`)}</div>`;return}
+  const OPEN=tr("فُتح الطريق","Road reopened"),PON=tr("رجعت الكهرباء","Power is back");
   $("list").innerHTML=rows.map(r=>{const vt=lt(r.level),vc=(LV[r.level]||LV.caution).c;const hasMap=typeof r.map=="string"&&r.map.startsWith("https://");
     const map=hasMap?`<a href="${esc(r.map)}" target="_blank" rel="noopener">${tr("افتح الموقع على الخريطة","Open on map")}</a>`:"";
     const id=esc(r.id),cf=Number(r.confirms)||0,op=Number(r.opens)||0;
     const T=lang==="en"?trans[r.id]:null,canTl=lang==="en"&&/[\u0600-\u06FF]/.test((r.place||"")+(r.note||""));
     const cfTxt=cf?`<span class="cf">${tr(`أكّده ${cf===1?"شخص واحد":cf===2?"شخصان":cf+" أشخاص"}`,`Confirmed by ${cf} ${cf===1?"person":"people"}`)}</span>`:"";
-    let btns;
-    if(r.level==="drain"){btns=mine("c"+r.id)?`<button class="btn ghost" disabled>${tr("أكّدتَها ✓","Confirmed ✓")}</button>`:`<button class="btn ghost" data-act="confirm" data-id="${id}" data-n="${cf}">${tr("أؤكّد المشكلة","I confirm this")}</button>`}
-    else if(r.cleared){btns=`<button class="btn ghost" data-act="reopen" data-id="${id}">${tr("ما زال مغموراً","Still flooded")}</button>`}
+    let btns;const P=r.level==="power",H=r.level==="hazard",W=r.level==="works",DONE=P?PON:H?tr("تم الإصلاح","Fixed"):W?tr("انتهت الأعمال","Works finished"):INFRA.has(r.level)?tr("تم الحل","Solved"):OPEN,U=urgent(r);
+    const I=INFRA.has(r.level);
+    if(I&&!r.cleared){
+      const c1=mine("c"+r.id)?`<button class="btn ghost" disabled>${tr("أكّدتَها ✓","Confirmed ✓")}</button>`:`<button class="btn ghost" data-act="confirm" data-id="${id}" data-n="${cf}">${tr("أؤكّد المشكلة","I confirm this")}</button>`;
+      const c2=mine("o"+r.id)?`<button class="btn ghost" disabled>${tr("بلّغتَ بحلّها ✓","You reported it solved ✓")}</button>`:`<button class="btn ghost" data-act="open" data-id="${id}" data-n="${op}">${tr("تم حل المشكلة","Problem solved")}</button>`;
+      btns=c1+c2}
+    else if(r.cleared){btns=`<button class="btn ghost" data-act="reopen" data-id="${id}">${INFRA.has(r.level)?tr("المشكلة رجعت","It came back"):P?tr("انقطعت مرة ثانية","It went off again"):H?tr("الخطر ما زال موجوداً","Still dangerous"):W?tr("رجعت الأعمال","Works are back"):tr("ما زال مغموراً","Still flooded")}</button>`}
     else{
-      const c1=mine("c"+r.id)?`<button class="btn ghost" disabled>${tr("أكّدتَه ✓","Confirmed ✓")}</button>`:`<button class="btn ghost" data-act="confirm" data-id="${id}" data-n="${cf}">${tr("ما زال مغلقاً، أؤكّد","Still closed, I confirm")}</button>`;
-      const c2=mine("o"+r.id)?`<button class="btn ghost" disabled>${tr("بلّغتَ بفتحه ✓","You reported it open ✓")}</button>`:`<button class="btn ghost" data-act="open" data-id="${id}" data-n="${op}">${tr("الطريق فُتح","Road is open")}</button>`;
+      const c1=mine("c"+r.id)?`<button class="btn ghost" disabled>${tr("أكّدتَه ✓","Confirmed ✓")}</button>`:`<button class="btn ghost" data-act="confirm" data-id="${id}" data-n="${cf}">${P?tr("ما زالت مقطوعة، أؤكّد","Still off, I confirm"):H?tr("ما زال موجوداً، أؤكّد","Still there, I confirm"):W?tr("الأعمال مستمرة، أؤكّد","Still going, I confirm"):tr("ما زال مغلقاً، أؤكّد","Still closed, I confirm")}</button>`;
+      const c2=mine("o"+r.id)?`<button class="btn ghost" disabled>${P?tr("بلّغتَ برجوعها ✓","You reported it back ✓"):H?tr("بلّغتَ بإصلاحه ✓","You reported it fixed ✓"):W?tr("بلّغتَ بانتهائها ✓","You reported them finished ✓"):tr("بلّغتَ بفتحه ✓","You reported it open ✓")}</button>`:`<button class="btn ghost" data-act="open" data-id="${id}" data-n="${op}">${P?tr("الكهرباء رجعت","Power is back"):H?tr("تم إصلاحه","It's fixed"):W?tr("انتهت الأعمال","Works finished"):tr("الطريق فُتح","Road is open")}</button>`;
       btns=c1+c2;
     }
-    const opTxt=r.level!=="drain"&&!r.cleared&&op===1?`<p class="wait">${tr("شخص واحد قال إن الطريق فُتح، ننتظر تأكيد شخص ثانٍ.","One person said the road is open; waiting for a second person to confirm.")}</p>`:"";
-    const shareTxt=`⚠️ ${r.cleared?OPEN:vt} ${tr("في","in")} ${cn(r.city)}: ${r.place}${r.note?"\n"+r.note:""}${hasMap?"\n📍 "+r.map:""}\n\n${tr("تابع حالة الطرق عبر مواسم 👇","Follow road conditions on Mawasim 👇")}\n${SITE}`;
-    return `<article class="rep ${r.cleared?"done":""}" style="--c:${r.cleared?"#2e9e6a":vc}">
+    const old=!r.cleared&&!INFRA.has(r.level)&&Date.now()-ms(r.t)>DAY?`<p class="wait">⏳ ${tr("بلاغ عمره أكثر من يوم. إذا تغيّر الوضع، اضغط الزر المناسب بالأسفل.","This report is over a day old. If things have changed, tap the right button below.")}</p>`:"";
+    const opTxt=!r.cleared&&op===1?`<p class="wait">${INFRA.has(r.level)?tr("شخص واحد قال إن المشكلة انحلّت، ننتظر تأكيد شخص ثانٍ.","One person said it's solved; waiting for a second person to confirm."):H?tr("شخص واحد قال إنه تم الإصلاح، ننتظر تأكيد شخص ثانٍ.","One person said it's fixed; waiting for a second person to confirm."):W?tr("شخص واحد قال إن الأعمال انتهت، ننتظر تأكيد شخص ثانٍ.","One person said the works are finished; waiting for a second person to confirm."):P?tr("شخص واحد قال إن الكهرباء رجعت، ننتظر تأكيد شخص ثانٍ.","One person said the power is back; waiting for a second person to confirm."):tr("شخص واحد قال إن الطريق فُتح، ننتظر تأكيد شخص ثانٍ.","One person said the road is open; waiting for a second person to confirm.")}</p>`:"";
+    const shareTxt=`${U?"🚨":P||H?"⚡":"⚠️"} ${r.cleared?DONE:vt} ${tr("في","in")} ${cn(r.city)}: ${r.place}${r.note?"\n"+r.note:""}${hasMap?"\n📍 "+r.map:""}\n\n${P?tr("تابع حالة الكهرباء والطرق عبر مواسم 👇","Follow power and road updates on Mawasim 👇"):tr("تابع حالة الطرق عبر مواسم 👇","Follow road conditions on Mawasim 👇")}\n${SITE}`;
+    return `<article class="rep ${r.cleared?"done":""}${U?" urgent":""}" style="--c:${r.cleared?"#2e9e6a":vc}">
       <h3>${esc(T&&T.place||r.place)}</h3>
-      <div class="meta"><span class="tag">${r.cleared?OPEN:vt}</span>${r.level==="drain"&&DK[r.kind]?`<span>${dk(r.kind)}</span>`:""}${r.ai&&AI_D[r.ai]?`<span title="${tr("تقدير الذكاء الاصطناعي من الصورة","AI estimate from the photo")}">🤖 ${aiTxt(r.ai)}</span>`:""}<span>${esc(cn(r.city))}</span><span>${ago(r.t)}</span>${cfTxt}</div>
-      ${r.note?`<p>${esc(T&&T.note||r.note)}</p>`:""}${T?`<p class="wait">🌐 Translated by AI from Arabic</p>`:canTl?`<div><button class="btn ghost" data-tl="${id}">🌐 Translate</button></div>`:""}${opTxt}
+      <div class="meta">${U?`<span class="urg">🚨 ${tr("طارئ","Urgent")}</span>`:""}<span class="tag">${r.cleared?DONE:vt}</span>${kd(r.level,r.kind)?`<span>${kd(r.level,r.kind)}</span>`:""}${r.ai&&AI_D[r.ai]?`<span title="${tr("تقدير الذكاء الاصطناعي من الصورة","AI estimate from the photo")}">🤖 ${aiTxt(r.ai)}</span>`:""}<span>${esc(cn(r.city))}</span><span>${ago(r.t)}</span>${cfTxt}</div>
+      ${r.note?`<p>${esc(T&&T.note||r.note)}</p>`:""}${T?`<p class="wait">🌐 Translated by AI from Arabic</p>`:canTl?`<div><button class="btn ghost" data-tl="${id}">🌐 Translate</button></div>`:""}${old}${opTxt}
       ${r.photo?`<div class="rphoto" id="ph-${id}"><button class="btn ghost" data-photo="${id}">${tr("📷 عرض الصورة","📷 View photo")}</button></div>`:""}
       <div class="acts">${map}<a class="btn wa" target="_blank" rel="noopener" href="${esc("https://wa.me/?text="+encodeURIComponent(shareTxt))}">${tr("مشاركة واتساب","Share on WhatsApp")}</a><span class="bb">${btns}</span></div>
     </article>`}).join("");
@@ -451,23 +476,50 @@ $("geo").addEventListener("click",()=>{
 });
 
 let db,fbApp,photoData="",curPos=null,lastRep=null,aiDepth="";
-$("lvBox").addEventListener("change",()=>{$("dkBox").hidden=document.querySelector("[name=lv]:checked").value!=="drain"});
+// خانة «ما المشكلة؟» لبلاغات التصريف والكهرباء
+function buildKinds(){
+  const lv=(document.querySelector("[name=lv]:checked")||{}).value,K=KINDS[lv],box=$("dkBox");
+  box.hidden=!K;if(!K)return;
+  const keep=$("dkind").value;
+  $("dkind").innerHTML=Object.keys(K).map(k=>`<option value="${k}">${kd(lv,k)}</option>`).join("");
+  if(K[keep])$("dkind").value=keep;
+  $("dkLbl").textContent=tr("ما المشكلة؟","What's the problem?");
+  const n=$("dkNote");
+  if(lv==="hazard"||lv==="power"){n.className="paynote";n.innerHTML=tr("⚠️ <b>لا تقترب</b> من الأسلاك الساقطة ولا من الماء القريب منها، فقد يكون فيه كهرباء. صوّر من بعيد، واتصل بشركة الكهرباء أو الطوارئ.","⚠️ <b>Stay away</b> from fallen wires and any water near them; it may be live. Take the photo from a distance and call the electricity company or emergency services.")}
+  else if(lv==="hole"){n.className="paynote";n.innerHTML=tr("صوّر من مكان آمن، بعيداً عن السيارات. <b>إذا كانت الحفرة خطيرة</b> نبّه السائقين حولها إذا قدرت.","Take the photo from a safe spot, away from traffic. <b>If the pothole is dangerous</b>, warn drivers nearby if you can.")}
+  else{n.className="note";n.textContent=tr("صوّر المشكلة واضغط «موقعي الآن»، حتى تظهر على الخريطة وتصل للبلدية.","Take a photo and tap “My location” so it shows on the map and reaches the municipality.")}
+}
+$("lvBox").addEventListener("change",buildKinds);
+// إذا غيّر نوع البلاغ بعد التقاط الصورة، نعيد الفحص حسب النوع الجديد
+let reCheck;$("lvBox").addEventListener("change",()=>{clearTimeout(reCheck);if(photoData){say("aiRes","","");reCheck=setTimeout(()=>photoData&&checkPhoto(photoData),900)}});
 const SITE="https://mawasim-ly.netlify.app";
 // ====== فحص الصورة بالذكاء الاصطناعي (اختياري: يعمل فقط إذا وُضع مفتاح Gemini في Netlify) ======
 const AI_D={ankle:["💧 ماء خفيف (أقل من 20 سم تقريباً)","💧 Shallow water (under about 20 cm)"],knee:["🌊 ماء متوسط (لمنتصف إطار السيارة)","🌊 Medium water (up to mid car tyre)"],waist:["⛔ ماء عميق، خطر","⛔ Deep water, dangerous"]};
 const aiTxt=d=>AI_D[d]?tr(...AI_D[d]):"";
 async function checkPhoto(img){
   aiDepth="";
+  const level=(document.querySelector("[name=lv]:checked")||{}).value||"closed";
   say("aiRes","🤖 جارٍ فحص الصورة بالذكاء الاصطناعي…","🤖 Checking the photo with AI…");
   try{
-    const r=await fetch("/.netlify/functions/analyze",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({img}),signal:AbortSignal.timeout?AbortSignal.timeout(15000):undefined});
-    if(photoData!==img)return;
+    const r=await fetch("/.netlify/functions/analyze",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({img,level}),signal:AbortSignal.timeout?AbortSignal.timeout(15000):undefined});
+    const now=(document.querySelector("[name=lv]:checked")||{}).value;
+    if(photoData!==img||now!==level)return; // تغيّرت الصورة أو نوع البلاغ أثناء الفحص
     if(!r.ok)throw 0;
-    const a=await r.json();
-    if(a.unsafe){photoData="";$("photo").value="";$("prev").hidden=true;say("aiRes","","");say("msg","🤖 هذه الصورة غير مناسبة. التقط صورة للطريق.","🤖 This photo isn't suitable. Take a photo of the road.");return}
-    if(!a.road&&!a.water){say("aiRes","🤖 لا يظهر طريق أو ماء بوضوح في الصورة. تقدر تلتقط صورة أوضح.","🤖 No road or water is clearly visible. You can take a clearer photo.");return}
-    if(a.water&&AI_D[a.depth]){aiDepth=a.depth;say("aiRes","🤖 تقدير العمق: "+AI_D[a.depth][0],"🤖 Estimated depth: "+AI_D[a.depth][1]);return}
-    say("aiRes","🤖 لا يظهر ماء واضح في الصورة.","🤖 No clear water in the photo.");
+    const a=await r.json(),rel=a.relevant??a.road;
+    if(a.unsafe){photoData="";$("photo").value="";$("prev").hidden=true;say("aiRes","","");say("msg","🤖 هذه الصورة غير مناسبة. التقط صورة للمشكلة.","🤖 This photo isn't suitable. Take a photo of the problem.");return}
+    const depth=a.water&&AI_D[a.depth];
+    if(ROADS.includes(level)){ // الطرق المغمورة: تقدير العمق
+      if(!rel&&!a.water){say("aiRes","🤖 لا يظهر طريق أو ماء بوضوح في الصورة. تقدر تلتقط صورة أوضح.","🤖 No road or water is clearly visible. You can take a clearer photo.");return}
+      if(depth){aiDepth=a.depth;say("aiRes","🤖 تقدير العمق: "+AI_D[a.depth][0],"🤖 Estimated depth: "+AI_D[a.depth][1]);return}
+      say("aiRes","🤖 لا يظهر ماء واضح في الصورة.","🤖 No clear water in the photo.");return;
+    }
+    // تصريف، حفر، إنارة، خطر كهربائي: هل الصورة مناسبة؟ وما النوع الأقرب؟
+    if(!rel){say("aiRes",`🤖 الصورة لا يبدو أنها تُظهر «${LV[level].t}» بوضوح. تقدر تلتقط صورة أوضح.`,`🤖 The photo doesn't clearly show “${LV_EN[level]}”. You can take a clearer photo.`);return}
+    if(depth&&level==="drain")aiDepth=a.depth;
+    const K=KINDS[level];
+    if(a.kind&&K&&K[a.kind]){$("dkind").value=a.kind;
+      say("aiRes",`🤖 يبدو أنها: ${K[a.kind]}. اخترناها لك، وتقدر تغيّرها.${depth&&level==="drain"?" · العمق: "+AI_D[a.depth][0]:""}`,`🤖 Looks like: ${KINDS_EN[level][a.kind]}. We picked it for you; you can change it.${depth&&level==="drain"?" · Depth: "+AI_D[a.depth][1]:""}`);return}
+    say("aiRes","🤖 الصورة واضحة ومناسبة ✓","🤖 The photo looks clear and relevant ✓");
   }catch(e){if(photoData===img)say("aiRes","","")}
 }
 // رقم ليبي إلى صيغة واتساب الدولية: 0912345678 ← 218912345678
@@ -526,13 +578,13 @@ $("f").addEventListener("submit",async e=>{
     const body={city,place,level,note:$("note").value.trim(),map,t:serverTimestamp(),cleared:false};
     const lp=await linkPos(map);const pos=inLibya(lp)?lp:(inLibya(curPos)?curPos:null);
     if(pos){body.lat=pos.lat;body.lng=pos.lng}
-    if(level==="drain")body.kind=$("dkind").value;
+    if(KINDS[level])body.kind=$("dkind").value;
     if(photoData){
       const b=writeBatch(db);b.set(ref,aiDepth?{...body,photo:true,ai:aiDepth}:{...body,photo:true});b.set(doc(db,"photos",ref.id),{img:photoData,t:serverTimestamp()});await b.commit();
     }else await setDoc(ref,body);
     if(level=="trapped"||level=="closed")post("notify",{id:ref.id,kind:"new"}).catch(()=>{});
     try{localStorage.setItem("fl_city",city);localStorage.setItem("fl_last",Date.now())}catch(err){}
-    say("msg","وصل البلاغ، شكراً لك. تقدر تطلب شفط من إحدى الشركات بالأسفل.","Report received, thank you. You can request pumping from a company below.");lastRep={city,place,map};curPos=null;renderNear();
+    if(level==="power"||level==="hazard")say("msg","وصل البلاغ، شكراً لك. ابتعد عن الأسلاك والماء القريب منها.","Report received, thank you. Keep away from wires and nearby water.");else if(level==="light"||level==="hole"||level==="trash"||level==="works")say("msg","وصل البلاغ، شكراً لك. سيظهر في تقرير البلدية.","Report received, thank you. It will be included in the municipality report.");else say("msg","وصل البلاغ، شكراً لك. تقدر تطلب شفط من إحدى الشركات بالأسفل.","Report received, thank you. You can request pumping from a company below.");lastRep=(level==="power"||level==="hazard"||level==="light"||level==="hole"||level==="trash"||level==="works")?null:{city,place,map};curPos=null;renderNear();
     $("place").value="";$("note").value="";$("map").value="";photoData="";aiDepth="";say("aiRes","","");$("photo").value="";$("prev").hidden=true;
   }catch(err){say("msg","تعذّر الإرسال، تأكد من الإنترنت وحاول مرة أخرى.","Couldn't send. Check your internet and try again.")}
   btn.disabled=false;
@@ -569,7 +621,7 @@ document.addEventListener("click",async e=>{
     try{
       if(act=="confirm"){await updateDoc(ref,{confirms:increment(1)});markMine("c"+id)}
       else if(act=="open"){
-        if(n+1>=2){await updateDoc(ref,{opens:increment(1),cleared:true,ct:serverTimestamp()});post("notify",{id,kind:"cleared"}).catch(()=>{})}
+        if(n+1>=2){await updateDoc(ref,{opens:increment(1),cleared:true,ct:serverTimestamp()});const rr=reports.find(x=>x.id===id);if(!rr||ROADS.includes(rr.level))post("notify",{id,kind:"cleared"}).catch(()=>{})}
         else await updateDoc(ref,{opens:increment(1)});
         markMine("o"+id);
       }
@@ -637,13 +689,16 @@ const loadJs=h=>new Promise((r,j)=>{const x=document.createElement("script");x.s
 const CENTER={"مصراتة":[32.3754,15.0925],"طرابلس":[32.8872,13.1913],"بنغازي":[32.1167,20.0667],"الخمس":[32.6486,14.2619],"زليتن":[32.4674,14.5687],"سرت":[31.2089,16.5887],"الزاوية":[32.7571,12.7276],"صبراتة":[32.7933,12.4885],"ترهونة":[32.4350,13.6332],"بني وليد":[31.7566,13.9942],"غريان":[32.1722,13.0203],"درنة":[32.7648,22.6392],"البيضاء":[32.7627,21.7551],"طبرق":[32.0836,23.9764],"المرج":[32.4920,20.8344],"أجدابيا":[30.7555,20.2263],"سبها":[27.0377,14.4283],"زوارة":[32.9312,12.0820]};
 let lmap=null,lyr=null,lastSt=null;
 // دبوس ملوّن لكل نوع بلاغ، وفيه أيقونة
-const GLYPH={trapped:"🚗",closed:"⛔",deep:"🌊",caution:"⚠️",drain:"🕳️"};
-const DGLYPH={none:"🚫",blocked:"🕳️",broken:"⚠️",stagnant:"💧"};
+const GLYPH={trapped:"🚗",closed:"⛔",deep:"🌊",caution:"⚠️",drain:"🕳️",hole:"🚧",light:"💡",trash:"🗑️",works:"👷",hazard:"⚡",power:"⚡"};
+const PGLYPH={area:"🔌",wire:"⚠️",spark:"💥",light:"💡"};
+const glyph=(lv,k)=>lv==="drain"?(DGLYPH[k]||GLYPH.drain):(KGLYPH[lv]&&KGLYPH[lv][k])||GLYPH[lv]||"⚠️";
+const KGLYPH={hole:{small:"🕳️",big:"🕳️",danger:"🚧",manhole:"🚨"},trash:{drain:"🌊",full:"🗑️",dumped:"🚮",burn:"🔥"},works:{partial:"👷",closed:"⛔",detour:"↪️"},light:{off:"💡",dark:"🌑",day:"☀️"},hazard:{wire:"🔌",spark:"💥",pole:"⚠️"},power:PGLYPH};
+const DGLYPH={none:"🚫",blocked:"🕳️",broken:"🚨",stagnant:"💧"};
 const pinIcon=(color,g)=>L.divIcon({className:"pin",iconSize:[34,44],iconAnchor:[17,43],popupAnchor:[0,-38],
   html:`<svg width="34" height="44" viewBox="0 0 34 44"><path d="M17 43s14-14.6 14-25A14 14 0 0 0 3 18c0 10.4 14 25 14 25Z" fill="${color}" stroke="#fff" stroke-width="2"/><circle cx="17" cy="17" r="10" fill="#fff"/></svg><b>${g}</b>`});
 const spotIcon=n=>L.divIcon({className:"spotb",iconSize:[30,30],iconAnchor:[15,15],popupAnchor:[0,-14],html:`<span>${n}×</span>`});
 function drawLegend(){
-  $("mlegend").innerHTML=["trapped","closed","deep","caution","drain"].map(k=>`<span>${GLYPH[k]} ${esc(lt(k))}</span>`).join("")
+  $("mlegend").innerHTML=["trapped","closed","deep","caution","drain","hole","light","trash","works","hazard"].map(k=>`<span>${GLYPH[k]} ${esc(lt(k))}</span>`).join("")
     +`<span><b style="color:#b3261e">3×</b> ${tr("نقطة سوداء (عدد مرات الغرق)","Black spot (times flooded)")}</span>`;
 }
 function drawSpots(){
@@ -656,15 +711,16 @@ function drawSpots(){
     L.circleMarker([p.lat,p.lng],{radius:14+Math.min(n,10)*2,stroke:false,fillColor:"#d93b3b",fillOpacity:.18}).addTo(lyr).bindPopup(txt);
     L.marker([p.lat,p.lng],{icon:spotIcon(n)}).addTo(lyr).bindPopup(txt)});
   const drains=st&&Array.isArray(st.drains)?st.drains:[];
-  drains.forEach(p=>{if(!inLibya(p))return;L.marker([p.lat,p.lng],{icon:pinIcon(LV.drain.c,DGLYPH[p.kind]||GLYPH.drain)}).addTo(lyr).bindPopup(pop(String(p.place||lt("drain")),`${DK[p.kind]?dk(p.kind):lt("drain")} · ${cn(String(p.city||""))}`))});
-  // بلاغات آخر 24 ساعة التي فيها موقع
+  // مشاكل دائمة (تصريف، حفر، إنارة) يجهّزها المسؤول من صفحة الإدارة
+  drains.forEach(p=>{if(!inLibya(p))return;const lv=LV[p.level]?p.level:"drain";L.marker([p.lat,p.lng],{icon:pinIcon(LV[lv].c,glyph(lv,p.kind)),zIndexOffset:(p.kind==="manhole"||(p.level==="drain"&&p.kind==="broken"))?1000:0}).addTo(lyr).bindPopup(pop(String(p.place||lt(lv)),`${kd(lv,p.kind)||lt(lv)} · ${cn(String(p.city||""))}`))});
+  // بلاغات آخر 7 أيام التي فيها موقع
   const live=reports.filter(r=>!r.cleared&&inLibya(r));
   const pts=[...spots.filter(inLibya),...drains.filter(inLibya),...live].map(p=>[p.lat,p.lng]);
   if(pts.length&&!lmap._fitted){lmap._fitted=true;lmap.fitBounds(pts,{padding:[30,30],maxZoom:15})}
-  live.forEach(r=>{const k=LV[r.level]?r.level:"caution";L.marker([r.lat,r.lng],{icon:pinIcon(LV[k].c,k==="drain"?(DGLYPH[r.kind]||GLYPH.drain):GLYPH[k]),zIndexOffset:k==="trapped"?1000:0}).addTo(lyr).bindPopup(pop(String(r.place||""),`${lt(r.level)} · ${ago(r.t)}`))});
+  live.forEach(r=>{const k=LV[r.level]?r.level:"caution";L.marker([r.lat,r.lng],{icon:pinIcon(LV[k].c,glyph(k,r.kind)),zIndexOffset:urgent(r)?1000:0}).addTo(lyr).bindPopup(pop(String(r.place||""),`${lt(r.level)} · ${ago(r.t)}`))});
   const top=st&&Array.isArray(st.top)?st.top:[];
   $("topSpots").innerHTML=top.slice(0,10).map(t=>`<li><b>${esc(t.place)}</b> <span>· ${esc(cn(String(t.city||"")))} · ${Number(t.n)||0} ${tr("بلاغات","reports")}</span></li>`).join("");
-  const cA=` على الخريطة الآن: ${live.length} بلاغ بموقع، و${drains.length} مشكلة تصريف.`,cE=` On the map now: ${live.length} located reports, ${drains.length} drainage issues.`;
+  const cA=` على الخريطة الآن: ${live.length} بلاغ بموقع، و${drains.length} مشكلة دائمة (تصريف، حفر، إنارة، قمامة).`,cE=` On the map now: ${live.length} located reports, ${drains.length} ongoing issues (drains, potholes, lights, garbage).`;
   if(spots.length||top.length)say("spotsNote","أكثر الأماكن تكراراً للغرق."+cA,"Places that flood most often."+cE);
   else say("spotsNote","تظهر النقاط السوداء هنا بعد أن تتجمع بلاغات كافية. البلاغات التي فيها «موقعي الآن» تظهر على الخريطة."+cA,"Black spots appear here once enough reports come in. Reports sent with “My location” show on the map."+cE);
 }
@@ -691,7 +747,7 @@ $("fcity").addEventListener("change",()=>{if(lmap){const c=CENTER[$("fcity").val
 
 if(db){
   const timer=setTimeout(()=>{say("state","لا يمكن الوصول إلى البلاغات الآن، تأكد من الإنترنت.","Can't reach the reports right now, check your internet.")},10000);
-  onSnapshot(query(collection(db,"reports"),where("t",">",Timestamp.fromMillis(Date.now()-DAY)),orderBy("t","desc"),limit(300)),s=>{
+  onSnapshot(query(collection(db,"reports"),where("t",">",Timestamp.fromMillis(Date.now()-KEEP)),orderBy("t","desc"),limit(200)),s=>{
     clearTimeout(timer);
     reports=s.docs.map(d=>({id:d.id,...d.data({serverTimestamps:"estimate"})}));
     say("state","تتحدّث القائمة تلقائياً عند وصول بلاغ جديد.","The list updates by itself when a new report arrives.");render();drawSpots();
@@ -723,7 +779,7 @@ if(location.hash==="#map")setTab("map");
 // زر تبديل اللغة
 $("langBtn").addEventListener("click",()=>{
   lang=lang==="en"?"ar":"en";try{localStorage.setItem("fl_lang",lang)}catch(e){}
-  buildSelects();buildLv();applyLang();nui();render();renderCos();drawSpots();
+  buildSelects();buildLv();buildKinds();applyLang();nui();render();renderCos();drawSpots();
 });
 </script>
 </body>

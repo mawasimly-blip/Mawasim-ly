@@ -7,7 +7,7 @@
 <title>إدارة مواسم</title>
 <link rel="icon" href="logo.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* نظام التصميم: مسافات 4/8/12/16/24/32 — أحجام خط 13/16/20/36 — حواف 10/16 — لون أساسي واحد (أزرق) ولون إجراء واحد (برتقالي) */
 :root{color-scheme:light dark;
@@ -191,6 +191,18 @@ ol.steps{padding-inline-start:20px;display:grid;gap:var(--s2);margin:var(--s3) 0
     <div id="statOut"></div>
   </section>
 
+  <section class="card" id="expCard" hidden>
+    <h2>تنزيل البيانات</h2>
+    <p class="note" style="margin:0 0 var(--s3)">ملف Excel مرتّب للبلدية فيه ملخص وكل البلاغات ومشاكل التصريف وطلبات الشفط، ونسخة احتياطية كاملة تحفظينها عندك كل شهر.</p>
+    <div class="form">
+      <div><label for="period">الفترة</label><select id="period"><option value="all">كل البيانات</option><option value="season">موسم الأمطار الحالي (من 1 أكتوبر)</option><option value="d30">آخر 30 يوماً</option><option value="d7">آخر 7 أيام</option></select></div>
+      <button class="btn" id="xlsBtn" type="button">📊 تنزيل ملف Excel</button>
+      <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="withPhotos"> مع الصور (ملف أكبر)</label>
+      <button class="btn ghost" id="bakBtn" type="button">💾 تنزيل نسخة احتياطية كاملة</button>
+    </div>
+    <p class="msg" id="expMsg"></p>
+  </section>
+
   <section class="card" id="cosCard" hidden>
     <h2>أرقام شركات شفط المياه</h2>
     <form class="form" id="cf" novalidate>
@@ -228,8 +240,19 @@ const auth=getAuth(app),db=getFirestore(app);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const CITIES=["مصراتة","طرابلس","بنغازي","الخمس","زليتن","سرت","الزاوية","صبراتة","ترهونة","بني وليد","غريان","درنة","البيضاء","طبرق","المرج","أجدابيا","سبها","زوارة","مدينة أخرى"];
-const LV={trapped:"أشخاص عالقون",closed:"طريق مغلق",deep:"مياه عميقة",caution:"يمكن المرور بحذر",drain:"مشكلة تصريف"};
-const DK={none:"لا يوجد تصريف",blocked:"بالوعة مسدودة",broken:"بالوعة مكسورة أو مفتوحة",stagnant:"مياه راكدة"};
+const LV={trapped:"أشخاص عالقون",closed:"طريق مغلق",deep:"مياه عميقة",caution:"يمكن المرور بحذر",drain:"مشكلة تصريف",hole:"حفرة في الطريق",light:"إنارة الطريق",trash:"قمامة",works:"أعمال في الطريق",hazard:"خطر كهربائي",power:"انقطاع الكهرباء"};
+const DK={none:"لا يوجد تصريف",blocked:"بالوعة مسدودة",broken:"بالوعة مفتوحة أو غطاؤها مكسور",stagnant:"مياه راكدة"};
+const PK={area:"الكهرباء مقطوعة في المنطقة",wire:"سلك ساقط أو مكشوف",spark:"شرارة أو ماس في عمود أو محوّل",light:"إنارة الشارع طافية"};
+const OK={small:"حفرة صغيرة",big:"حفرة كبيرة",danger:"حفرة خطيرة على السيارات",manhole:"بالوعة مفتوحة"};
+const LK={off:"عمود إنارة طافي",dark:"شارع كامل مظلم",day:"الإنارة شغّالة في النهار"};
+const HK={wire:"سلك ساقط أو مكشوف",spark:"شرارة أو ماس في عمود أو محوّل",pole:"عمود كهرباء مايل أو ساقط"};
+const TK={drain:"قمامة تسدّ البالوعة أو مجرى الماء",full:"حاوية مليانة",dumped:"قمامة مرمية في الشارع",burn:"حرق قمامة"};
+const WK={partial:"حفريات أو صيانة، والطريق مفتوح جزئياً",closed:"الطريق مقفول بسبب الأعمال",detour:"فيه تحويلة"};
+const KN={drain:DK,hole:OK,light:LK,trash:TK,works:WK,hazard:HK,power:PK};
+const KL=r=>(KN[r.level]&&KN[r.level][r.kind])||"";
+const ROAD=r=>["trapped","closed","deep","caution"].includes(r.level);
+const INFRA=r=>r.level==="drain"||r.level==="hole"||r.level==="light"||r.level==="trash";
+const URG=r=>r.level==="trapped"||r.level==="hazard"||(r.level==="drain"&&r.kind==="broken")||(r.level==="hole"&&r.kind==="manhole")||(r.level==="power"&&(r.kind==="wire"||r.kind==="spark"));
 $("ccity").innerHTML=CITIES.map(c=>`<option>${c}</option>`).join("");
 const show=(id,on)=>{$(id).hidden=!on};
 let unsub=[];
@@ -245,19 +268,19 @@ $("copyUid").addEventListener("click",async e=>{try{await navigator.clipboard.wr
 
 onAuthStateChanged(auth,async user=>{
   unsub.forEach(f=>f());unsub=[];
-  show("out",!!user);show("login",!user);show("notadmin",false);show("statCard",false);show("cosCard",false);show("repCard",false);
+  show("out",!!user);show("login",!user);show("notadmin",false);show("statCard",false);show("expCard",false);show("cosCard",false);show("repCard",false);
   if(!user)return;
   let ok=false;
   try{ok=(await getDoc(doc(db,"admins",user.uid))).exists()}catch(e){}
   if(!ok){$("uid").textContent=user.uid;show("notadmin",true);return}
-  show("statCard",true);show("cosCard",true);show("repCard",true);
+  show("statCard",true);show("expCard",true);show("cosCard",true);show("repCard",true);
   unsub.push(onSnapshot(query(collection(db,"companies"),orderBy("city"),limit(500)),s=>{
     const rows=s.docs.map(d=>({id:d.id,...d.data()}));coList=rows;
     $("cos").innerHTML=rows.length?rows.map(c=>`<div class="item"><div><b>${esc(c.name)}</b><div class="meta"><span>${esc(c.city)}</span><span dir="ltr">${esc(c.phone)}</span>${c.note?`<span>${esc(c.note)}</span>`:""}</div></div><button class="btn ghost danger" data-del="companies/${esc(c.id)}">حذف</button></div>`).join(""):`<div class="empty">لا توجد شركات بعد.</div>`;
   },()=>{$("cos").innerHTML=`<div class="empty">تعذّر التحميل.</div>`}));
   unsub.push(onSnapshot(query(collection(db,"reports"),orderBy("t","desc"),limit(200)),s=>{
     const rows=s.docs.map(d=>({id:d.id,...d.data()}));
-    $("reps").innerHTML=rows.length?rows.map(r=>`<div class="item"><div><b>${esc(r.place)}</b><div class="meta"><span>${r.cleared?"فُتح":esc(LV[r.level]||"")}${r.level==="drain"&&DK[r.kind]?" · "+esc(DK[r.kind]):""}</span><span>${esc(r.city)}</span><span>${esc(when(r.t))}</span><span>تأكيدات: ${Number(r.confirms)||0}</span></div>${r.note?`<p class="note">${esc(r.note)}</p>`:""}${r.photo?`<div id="ap-${esc(r.id)}"><button class="btn ghost" data-aphoto="${esc(r.id)}" style="margin-top:8px">📷 عرض الصورة</button></div>`:""}</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" data-tog="${esc(r.id)}" data-c="${r.cleared?0:1}">${r.cleared?"اجعله مغلقاً":"اجعله مفتوحاً"}</button><button class="btn ghost danger" data-del="reports/${esc(r.id)}" data-ph="${r.photo?1:0}">حذف</button></div></div>`).join(""):`<div class="empty">لا توجد بلاغات.</div>`;
+    $("reps").innerHTML=rows.length?rows.map(r=>`<div class="item"><div><b>${esc(r.place)}</b><div class="meta"><span>${URG(r)&&!r.cleared?"🚨 ":""}${r.cleared?(r.level==="power"?"رجعت الكهرباء":r.level==="hazard"?"تم الإصلاح":r.level==="works"?"انتهت الأعمال":INFRA(r)?"تم الحل":"فُتح"):esc(LV[r.level]||"")}${KL(r)?" · "+esc(KL(r)):""}</span><span>${esc(r.city)}</span><span>${esc(when(r.t))}</span><span>تأكيدات: ${Number(r.confirms)||0}</span></div>${r.note?`<p class="note">${esc(r.note)}</p>`:""}${r.photo?`<div id="ap-${esc(r.id)}"><button class="btn ghost" data-aphoto="${esc(r.id)}" style="margin-top:8px">📷 عرض الصورة</button></div>`:""}</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" data-tog="${esc(r.id)}" data-c="${r.cleared?0:1}">${r.cleared?"اجعله مغلقاً":"اجعله مفتوحاً"}</button><button class="btn ghost danger" data-del="reports/${esc(r.id)}" data-ph="${r.photo?1:0}">حذف</button></div></div>`).join(""):`<div class="empty">لا توجد بلاغات.</div>`;
   },()=>{$("reps").innerHTML=`<div class="empty">تعذّر التحميل.</div>`}));
 });
 
@@ -299,14 +322,14 @@ $("statBtn").addEventListener("click",async()=>{
     const reps=rs.docs.map(d=>d.data()),reqs=qs.docs.map(d=>d.data()),now=Date.now();
     // النقاط السوداء: تجميع البلاغات القريبة (حوالي 100 متر)
     const grid={};
-    reps.filter(r=>r.level!=="drain"&&inLibya(r)).forEach(r=>{const k=r.lat.toFixed(3)+","+r.lng.toFixed(3);const g=grid[k]||(grid[k]={lat:0,lng:0,n:0,place:"",city:"",t:0});g.lat+=r.lat;g.lng+=r.lng;g.n++;if(ms(r.t)>=g.t){g.t=ms(r.t);g.place=String(r.place||"").slice(0,80);g.city=String(r.city||"").slice(0,40)}});
+    reps.filter(r=>ROAD(r)&&inLibya(r)).forEach(r=>{const k=r.lat.toFixed(3)+","+r.lng.toFixed(3);const g=grid[k]||(grid[k]={lat:0,lng:0,n:0,place:"",city:"",t:0});g.lat+=r.lat;g.lng+=r.lng;g.n++;if(ms(r.t)>=g.t){g.t=ms(r.t);g.place=String(r.place||"").slice(0,80);g.city=String(r.city||"").slice(0,40)}});
     const spots=Object.values(grid).map(g=>({lat:+(g.lat/g.n).toFixed(5),lng:+(g.lng/g.n).toFixed(5),n:g.n,place:g.place,city:g.city})).sort((a,b)=>b.n-a.n).slice(0,300);
     // أكثر الأماكن تكراراً بالاسم
     const byName={};
-    reps.filter(r=>r.level!=="drain").forEach(r=>{const p=String(r.place||"").trim().replace(/\s+/g," ");if(!p)return;const k=r.city+"|"+p;const o=byName[k]||(byName[k]={place:p.slice(0,80),city:String(r.city||"").slice(0,40),n:0});o.n++});
+    reps.filter(ROAD).forEach(r=>{const p=String(r.place||"").trim().replace(/\s+/g," ");if(!p)return;const k=r.city+"|"+p;const o=byName[k]||(byName[k]={place:p.slice(0,80),city:String(r.city||"").slice(0,40),n:0});o.n++});
     const top=Object.values(byName).sort((a,b)=>b.n-a.n).filter((o,i)=>o.n>=2||i<5).slice(0,15);
     // مشاكل التصريف: كل البلاغات (لا تختفي بعد 24 ساعة)
-    const drains=reps.filter(r=>r.level==="drain"&&inLibya(r)).slice(0,300).map(r=>({lat:r.lat,lng:r.lng,kind:String(r.kind||""),place:String(r.place||"").slice(0,80),city:String(r.city||"").slice(0,40)}));
+    const drains=reps.filter(r=>INFRA(r)&&!r.cleared&&inLibya(r)).slice(0,500).map(r=>({level:r.level,lat:r.lat,lng:r.lng,kind:String(r.kind||""),place:String(r.place||"").slice(0,80),city:String(r.city||"").slice(0,40)}));
     const drainAll=reps.filter(r=>r.level==="drain");
     const dk={};drainAll.forEach(r=>{dk[r.kind]=(dk[r.kind]||0)+1});
     await setDoc(doc(db,"stats","blackspots"),{updated:serverTimestamp(),spots,top,drains});
@@ -321,11 +344,123 @@ $("statBtn").addEventListener("click",async()=>{
       <div class="item"><b>كل البلاغات</b><span>${reps.length}</span></div>
       <div class="item"><b>نقاط على الخريطة</b><span>${spots.length}</span></div>
       <div class="item"><b>كل طلبات الشفط</b><span>${reqs.length}</span></div>
-      <div class="item"><b>مشاكل التصريف</b><span>${drainAll.length}</span></div></div>
+      <div class="item"><b>مشاكل التصريف</b><span>${drainAll.length}</span></div>
+      <div class="item"><b>حفر الطرق</b><span>${reps.filter(r=>r.level==="hole").length}</span></div>
+      <div class="item"><b>إنارة الطريق</b><span>${reps.filter(r=>r.level==="light").length}</span></div>
+      <div class="item"><b>القمامة</b><span>${reps.filter(r=>r.level==="trash").length}</span></div>
+      <div class="item"><b>خطر كهربائي</b><span>${reps.filter(r=>r.level==="hazard"||r.level==="power").length}</span></div></div>
       <h3 style="margin:16px 0 8px">مشاكل التصريف حسب النوع</h3><div class="items">${Object.keys(DK).map(k=>`<div class="item"><b>${esc(DK[k])}</b><span>${dk[k]||0}</span></div>`).join("")}</div>
       <h3 style="margin:16px 0 8px">طلبات الشفط لكل شركة</h3><div class="items">${reqRows}</div>`;
     $("statMsg").textContent="تم التحديث، وصارت خريطة النقاط السوداء محدّثة للناس.";
   }catch(err){$("statMsg").textContent="تعذّر الحساب: "+(err&&err.code||"")}
+  b.disabled=false;
+});
+
+// ====== تنزيل البيانات: ملف Excel للبلدية + نسخة احتياطية كاملة ======
+// ملف Excel حقيقي (xlsx) يُبنى هنا في المتصفح بدون أي مكتبة خارجية.
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+function zip(files){ // files: [{name, text}] — ملفات بدون ضغط
+  const enc=new TextEncoder(),parts=[],cd=[];let off=0;
+  for(const f of files){
+    const name=enc.encode(f.name),data=enc.encode(f.text),crc=crc32(data);
+    const h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);
+    h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,name.length,true);
+    parts.push(new Uint8Array(h.buffer),name,data);
+    const c=new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);
+    c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,name.length,true);c.setUint32(42,off,true);
+    cd.push(new Uint8Array(c.buffer),name);
+    off+=30+name.length+data.length;
+  }
+  const cdSize=cd.reduce((s,a)=>s+a.length,0),e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cdSize,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cd,new Uint8Array(e.buffer)],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+}
+const xe=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,"");
+const colName=i=>{let s="";i++;while(i){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=(i-m-1)/26}return s};
+// sheet: {name, rows:[[cell]], widths:[n], head:Set(row indexes bold), filter:bool}
+function xlsx(sheets){
+  const sheetXml=sh=>{
+    const rows=sh.rows.map((r,ri)=>`<row r="${ri+1}">${r.map((v,ci)=>{
+      if(v===""||v==null)return"";const ref=colName(ci)+(ri+1),st=sh.head&&sh.head.has(ri)?' s="1"':(sh.title===ri?' s="2"':"");
+      return typeof v==="number"&&isFinite(v)?`<c r="${ref}"${st}><v>${v}</v></c>`:`<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${xe(v)}</t></is></c>`}).join("")}</row>`).join("");
+    const cols=(sh.widths||[]).map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("");
+    const last=colName(Math.max(1,...sh.rows.map(r=>r.length))-1)+sh.rows.length;
+    const pane=sh.freeze?`<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>`:"";
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView rightToLeft="1" workbookViewId="0">${pane}</sheetView></sheetViews>${cols?`<cols>${cols}</cols>`:""}<sheetData>${rows}</sheetData>${sh.filter&&sh.rows.length>1?`<autoFilter ref="A1:${last}"/>`:""}</worksheet>`};
+  const files=[
+    {name:"[Content_Types].xml",text:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((s,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}</Types>`},
+    {name:"_rels/.rels",text:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
+    {name:"xl/workbook.xml",text:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView/></bookViews><sheets>${sheets.map((s,i)=>`<sheet name="${xe(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join("")}</sheets></workbook>`},
+    {name:"xl/_rels/workbook.xml.rels",text:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((s,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join("")}<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`},
+    {name:"xl/styles.xml",text:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="3"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><b/><sz val="14"/><color rgb="FF0D4A6B"/><name val="Arial"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0D4A6B"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`},
+    ...sheets.map((s,i)=>({name:`xl/worksheets/sheet${i+1}.xml`,text:sheetXml(s)}))];
+  return zip(files);
+}
+const saveFile=(blob,name)=>{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)};
+const pad=n=>String(n).padStart(2,"0");
+const fmtD=m=>{if(!m)return"";const d=new Date(m);return`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
+const fmtT=m=>{if(!m)return"";const d=new Date(m);return`${pad(d.getHours())}:${pad(d.getMinutes())}`};
+const today=()=>fmtD(Date.now());
+const AI={ankle:"خفيف (أقل من 20 سم)",knee:"متوسط (لمنتصف الإطار)",waist:"عميق، خطر"};
+const PERIOD={all:"كل البيانات",d7:"آخر 7 أيام",d30:"آخر 30 يوماً",season:"موسم الأمطار الحالي (من 1 أكتوبر)"};
+const since=p=>{const n=Date.now();if(p==="d7")return n-7*864e5;if(p==="d30")return n-30*864e5;if(p==="season"){const d=new Date();const y=d.getMonth()>=9?d.getFullYear():d.getFullYear()-1;return new Date(y,9,1).getTime()}return 0};
+
+$("xlsBtn").addEventListener("click",async()=>{
+  const b=$("xlsBtn");b.disabled=true;$("expMsg").textContent="جارٍ تجهيز الملف…";
+  try{
+    const p=$("period").value,from=since(p);
+    const [rs,qs,cs]=await Promise.all([getDocs(query(collection(db,"reports"),orderBy("t","desc"),limit(10000))),getDocs(query(collection(db,"requests"),limit(10000))),getDocs(query(collection(db,"companies"),limit(1000)))]);
+    const reps=rs.docs.map(d=>({id:d.id,...d.data()})).filter(r=>ms(r.t)>=from);
+    const reqs=qs.docs.map(d=>d.data()).filter(q=>ms(q.t)>=from).sort((a,b)=>ms(b.t)-ms(a.t));
+    const cos=cs.docs.map(d=>({id:d.id,...d.data()}));
+    const coName=id=>{const c=cos.find(x=>x.id===id);return c?c.name:"شركة محذوفة"};
+    const mapUrl=r=>inLibya(r)?`https://www.google.com/maps?q=${r.lat},${r.lng}`:(String(r.map||"").startsWith("https://")?r.map:"");
+    // الملخص
+    const count=f=>reps.filter(f).length;
+    const S=[["تقرير مواسم: بلاغات الطرق المغمورة ومشاكل التصريف"],[],["الفترة",PERIOD[p]],["تاريخ إصدار الملف",today()],[],
+      ["المؤشر","العدد"],["كل البلاغات",reps.length],["طريق مغلق",count(r=>r.level==="closed")],["أشخاص أو سيارات عالقة",count(r=>r.level==="trapped")],["مياه عميقة، خطر",count(r=>r.level==="deep")],["يمكن المرور بحذر",count(r=>r.level==="caution")],["مشاكل التصريف",count(r=>r.level==="drain")],["حفر الطرق",count(r=>r.level==="hole")],["إنارة الطريق",count(r=>r.level==="light")],["القمامة",count(r=>r.level==="trash")],["أعمال في الطريق",count(r=>r.level==="works")],["خطر كهربائي",count(r=>r.level==="hazard"||r.level==="power")],["بلاغات طارئة",count(URG)],["بلاغات معها صورة",count(r=>r.photo)],["بلاغات بموقع على الخريطة",count(r=>inLibya(r))],["طلبات الشفط",reqs.length],[]];
+    const head=new Set([5]);
+    const byCity={};reps.forEach(r=>{byCity[r.city]=(byCity[r.city]||0)+1});
+    head.add(S.length);S.push(["المدينة","عدد البلاغات"]);Object.entries(byCity).sort((a,b)=>b[1]-a[1]).forEach(([c,n])=>S.push([c,n]));S.push([]);
+    const byPlace={};reps.filter(ROAD).forEach(r=>{const pl=String(r.place||"").trim().replace(/\s+/g," ");if(!pl)return;const k=r.city+"|"+pl;(byPlace[k]=byPlace[k]||{pl,c:r.city,n:0}).n++});
+    head.add(S.length);S.push(["أكثر الأماكن تكراراً للغرق","المدينة","عدد البلاغات"]);Object.values(byPlace).sort((a,b)=>b.n-a.n).slice(0,20).forEach(o=>S.push([o.pl,o.c,o.n]));S.push([]);
+    head.add(S.length);S.push(["نوع مشكلة التصريف","العدد"]);Object.keys(DK).forEach(k=>S.push([DK[k],count(r=>r.level==="drain"&&r.kind===k)]));S.push([]);
+    for(const[lv,title]of[["hole","نوع الحفرة"],["light","مشكلة الإنارة"],["trash","مشكلة القمامة"],["hazard","نوع الخطر الكهربائي"]]){S.push([]);head.add(S.length);S.push([title,"العدد"]);Object.keys(KN[lv]).forEach(k=>S.push([KN[lv][k],count(r=>r.level===lv&&r.kind===k)]))}
+    // كل البلاغات
+    const R=[["التاريخ","الوقت","المدينة","المكان","نوع البلاغ","تفصيل النوع","التفاصيل","عدد المؤكدين","الحالة","عمق الماء (تقدير آلي)","صورة","خط العرض","خط الطول","رابط الخريطة","رقم البلاغ"]];
+    reps.forEach(r=>R.push([fmtD(ms(r.t)),fmtT(ms(r.t)),r.city,r.place,LV[r.level]||r.level,KL(r),r.note||"",Number(r.confirms)||0,INFRA(r)?(r.cleared?"تم الحل":"قائمة"):r.level==="hazard"?(r.cleared?"تم الإصلاح":"قائم"):r.level==="works"?(r.cleared?"انتهت الأعمال":"مستمرة"):r.level==="power"?(r.cleared?"رجعت الكهرباء":"مقطوعة"):(r.cleared?"فُتح الطريق":"قائم"),AI[r.ai]||"",r.photo?"نعم":"",inLibya(r)?r.lat:"",inLibya(r)?r.lng:"",mapUrl(r),r.id]));
+    const D=[["التاريخ","المدينة","المكان","القسم","نوع المشكلة","طارئ","التفاصيل","عدد المؤكدين","الحالة","صورة","رابط الخريطة"]];
+    reps.filter(INFRA).sort((a,b)=>(URG(b)-URG(a))||((Number(b.confirms)||0)-(Number(a.confirms)||0))).forEach(r=>D.push([fmtD(ms(r.t)),r.city,r.place,LV[r.level],KL(r),URG(r)?"نعم":"",r.note||"",Number(r.confirms)||0,r.cleared?"تم الحل":"قائمة",r.photo?"نعم":"",mapUrl(r)]));
+    const PW=[["التاريخ","الوقت","المدينة","المكان","نوع المشكلة","التفاصيل","عدد المؤكدين","الحالة","رابط الخريطة"]];
+    reps.filter(r=>r.level==="hazard"||r.level==="power").forEach(r=>PW.push([fmtD(ms(r.t)),fmtT(ms(r.t)),r.city,r.place,KL(r),r.note||"",Number(r.confirms)||0,r.cleared?"تم الإصلاح":"قائم",mapUrl(r)]));
+    const Q=[["التاريخ","الوقت","الشركة","المدينة"]];reqs.forEach(q=>Q.push([fmtD(ms(q.t)),fmtT(ms(q.t)),coName(q.company),q.city||""]));
+    const C=[["اسم الشركة","المدينة","رقم الهاتف","ملاحظة"]];cos.forEach(c=>C.push([c.name,c.city,c.phone,c.note||""]));
+    const blob=xlsx([
+      {name:"الملخص",rows:S,widths:[38,22,16],head,title:0},
+      {name:"البلاغات",rows:R,widths:[12,8,12,32,22,22,40,12,12,22,7,11,11,44,24],head:new Set([0]),freeze:1,filter:1},
+      {name:"البنية التحتية",rows:D,widths:[12,12,32,16,28,8,40,12,10,7,44],head:new Set([0]),freeze:1,filter:1},
+      {name:"خطر كهربائي",rows:PW,widths:[12,8,12,32,30,40,12,14,44],head:new Set([0]),freeze:1,filter:1},
+      {name:"طلبات الشفط",rows:Q,widths:[12,8,28,14],head:new Set([0]),freeze:1,filter:1},
+      {name:"الشركات",rows:C,widths:[28,14,18,28],head:new Set([0]),freeze:1}]);
+    saveFile(blob,`mawasim-report-${today()}.xlsx`);
+    $("expMsg").textContent=`تم تنزيل الملف: ${reps.length} بلاغ، و${reqs.length} طلب شفط.`;
+  }catch(err){console.error(err);$("expMsg").textContent="تعذّر تجهيز الملف: "+(err&&err.code||err&&err.message||"")}
+  b.disabled=false;
+});
+
+$("bakBtn").addEventListener("click",async()=>{
+  const b=$("bakBtn");b.disabled=true;$("expMsg").textContent="جارٍ تجهيز النسخة الاحتياطية…";
+  try{
+    const plain=v=>v&&typeof v.toDate==="function"?v.toDate().toISOString():v;
+    const dump=async(name,n)=>(await getDocs(query(collection(db,name),limit(n)))).docs.map(d=>{const o={id:d.id};for(const[k,v]of Object.entries(d.data()))o[k]=plain(v);return o});
+    const out={app:"mawasim",exported:new Date().toISOString(),reports:await dump("reports",10000),companies:await dump("companies",1000),requests:await dump("requests",10000),stats:await dump("stats",20)};
+    if($("withPhotos").checked)out.photos=await dump("photos",10000);
+    saveFile(new Blob([JSON.stringify(out)],{type:"application/json"}),`mawasim-backup-${today()}${$("withPhotos").checked?"-photos":""}.json`);
+    $("expMsg").textContent=`تم تنزيل النسخة الاحتياطية (${out.reports.length} بلاغ${out.photos?`، ${out.photos.length} صورة`:""}). احفظيها في مكان آمن.`;
+  }catch(err){console.error(err);$("expMsg").textContent="تعذّر تجهيز النسخة: "+(err&&err.code||"")}
   b.disabled=false;
 });
 </script>
