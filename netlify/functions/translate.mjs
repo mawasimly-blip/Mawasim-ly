@@ -1,25 +1,33 @@
-// يفحص صورة البلاغ بالذكاء الاصطناعي (Gemini، الخطة المجانية):
-// هل فيها طريق؟ هل فيها ماء؟ كم العمق تقريباً؟ هل الصورة غير لائقة؟
-// المفتاح GEMINI_API_KEY يوضع في إعدادات Netlify فقط، ولا يظهر في الموقع.
+// يترجم اسم المكان والملاحظة من اللهجة الليبية إلى الإنجليزية (Gemini، الخطة المجانية)
+// القاموس أدناه يمنع الأخطاء الخطيرة مثل ترجمة "غريق" إلى drowned.
+// لإضافة كلمة جديدة: أضيفيها في القاموس بنفس الشكل.
 const json = (o, status = 200) =>
   new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json; charset=utf-8" } });
 
-const PROMPT = `This photo was sent by a citizen in Libya to report a flooded road after rain.
-Answer about the photo only:
-- road: is a road, street or paved area visible?
-- water: is standing or flowing water visible on the ground?
-- depth: estimated water depth: "none" (no water), "ankle" (shallow, below the middle of a car tyre, about 0-20 cm), "knee" (up to the middle of a car tyre or a person's knee, about 20-50 cm), "waist" (deeper than that, dangerous).
-- unsafe: true only if the photo is sexual, violent, or clearly not a real photo of a place (e.g. a meme, screenshot, or text).`;
+const GLOSSARY = `
+- غريق / غريقة / غرقان / غارق (about a road or place) = flooded, under water. NEVER "drowned".
+- غرقنا / غرق الحوش / غرقت الدار = water got in / we are flooded. NOT "we drowned".
+- Use "drowned" ONLY if the text clearly says a person died.
+- غدران / غدرانات / غدير = puddles, pools of standing water on the road.
+- بحر (e.g. "الطريق بحر", "صايرة بحر") = completely flooded, like a lake. But "طريق البحر" / "الساحلي" = the coastal road (a road name).
+- مسكرة / امسكرة / مسكّرة / مسكّر = closed (road closed).
+- بالوعة / بلاعة = storm drain. مسدودة = blocked.
+- جزيرة الدوران / الدوران = roundabout.
+- حفرة / حفر = pothole(s).
+- عالقين / علقت السيارة = stuck, stranded.
+`;
+
+const PROMPT = (place, note) => `You translate short reports from Libyan Arabic dialect into simple English for a road-flooding app in Libya.
+The reports are about rain water on roads. Use this glossary of Libyan words:
+${GLOSSARY}
+Rules: keep proper names of places and streets as English transliteration (e.g. "الكزة" -> "Al-Kazza"); keep numbers and phone numbers as they are; do not add information; if a field is empty return "".
+PLACE: ${JSON.stringify(place)}
+NOTE: ${JSON.stringify(note)}`;
 
 const SCHEMA = {
   type: "OBJECT",
-  properties: {
-    road: { type: "BOOLEAN" },
-    water: { type: "BOOLEAN" },
-    depth: { type: "STRING", enum: ["none", "ankle", "knee", "waist"] },
-    unsafe: { type: "BOOLEAN" },
-  },
-  required: ["road", "water", "depth", "unsafe"],
+  properties: { place: { type: "STRING" }, note: { type: "STRING" } },
+  required: ["place", "note"],
 };
 
 
@@ -63,22 +71,21 @@ async function gemini(key, body) {
 export default async (req) => {
   if (req.method !== "POST") return json({ error: "method" }, 405);
   const key = process.env.GEMINI_API_KEY;
-  if (!key) return json({ error: "off" }, 503); // الميزة غير مفعّلة بعد، والموقع يعمل بدونها
+  if (!key) return json({ error: "off" }, 503);
   let b;
   try { b = await req.json(); } catch { return json({ error: "body" }, 400); }
-  const img = b && b.img;
-  const pre = "data:image/jpeg;base64,";
-  if (typeof img !== "string" || !img.startsWith(pre) || img.length > 200000) return json({ error: "img" }, 400);
+  const place = typeof b?.place === "string" ? b.place.slice(0, 120) : "";
+  const note = typeof b?.note === "string" ? b.note.slice(0, 300) : "";
+  if (!place && !note) return json({ error: "empty" }, 400);
 
   try {
     const g = await gemini(key, {
-      contents: [{ parts: [{ inline_data: { mime_type: "image/jpeg", data: img.slice(pre.length) } }, { text: PROMPT }] }],
+      contents: [{ parts: [{ text: PROMPT(place, note) }] }],
       generationConfig: { responseMimeType: "application/json", responseSchema: SCHEMA, temperature: 0 },
     });
     if (!g.text) return json({ error: "ai" }, 502);
     const a = JSON.parse(g.text);
-    const depth = ["none", "ankle", "knee", "waist"].includes(a.depth) ? a.depth : "none";
-    return json({ road: !!a.road, water: !!a.water, depth: a.water ? depth : "none", unsafe: !!a.unsafe });
+    return json({ place: String(a.place || "").slice(0, 200), note: String(a.note || "").slice(0, 500) });
   } catch (e) {
     console.error(e);
     return json({ error: "ai" }, 502);
